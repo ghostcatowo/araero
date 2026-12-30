@@ -1,4 +1,4 @@
-// 아래로 (araero) v1.0.4 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.5 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
@@ -6,15 +6,14 @@ const DEFAULTS = {
     enabled: true,
     place: 'right',       // left | center | right
     move: 'instant',      // instant | smooth
-    gap: 12,              // 위아래 여백 (0~48px)
-    sideGap: 20,          // 좌우 여백 (0~48px) — 왼쪽/오른쪽일 때
-    centerOffset: 0,      // 가운데 좌우 오프셋 (-100~100px) — 가운데일 때
+    gap: 8,               // 위아래 여백 (0~48px)
+    offsetX: 0,           // 좌우 여백 (-48~48px) — 0 기준 대칭 이동
     threshold: 120,       // 버튼 표시 거리 (40~400px)
     kind: 'default',      // default | emoji | image
     preset: 'angles-down',
     emoji: '',
     img: '',
-    size: 40,             // 24~64px
+    size: 34,             // 24~64px
     shape: 'circle',      // circle | rounded | none
     iconColor: '',        // '' = 테마 색 따라가기
     bgColor: '',
@@ -22,7 +21,7 @@ const DEFAULTS = {
     opacity: 90,          // 10~100%
 };
 
-const SETTINGS_KEYS = ['place', 'move', 'gap', 'sideGap', 'centerOffset', 'threshold'];
+const SETTINGS_KEYS = ['place', 'move', 'gap', 'offsetX', 'threshold'];
 const ICON_KEYS = ['kind', 'preset', 'emoji', 'img', 'size', 'shape', 'iconColor', 'bgColor', 'borderColor', 'opacity'];
 const PRESETS = ['chevron-down', 'angles-down', 'arrow-down', 'arrow-down-long', 'down-long'];
 const PLACES = ['left', 'center', 'right'];
@@ -36,12 +35,19 @@ const COLOR_VARS = {
 };
 
 const EDGE = 8;
-const MIN_SIZE = 24, MAX_SIZE = 64, SIZE_STEP = 2;
+const STEP = 1;
+const MIN_SIZE = 24, MAX_SIZE = 64;
 const MIN_GAP = 0, MAX_GAP = 48;
-const MIN_SIDEGAP = 0, MAX_SIDEGAP = 48;
-const MIN_CENTER_OFFSET = -100, MAX_CENTER_OFFSET = 100;
+const MIN_OFFSET = -48, MAX_OFFSET = 48;
 const MIN_THRESHOLD = 40, MAX_THRESHOLD = 400;
 const MIN_OPACITY = 10, MAX_OPACITY = 100;
+const NUM_LIMITS = {
+    gap: [MIN_GAP, MAX_GAP],
+    offsetX: [MIN_OFFSET, MAX_OFFSET],
+    threshold: [MIN_THRESHOLD, MAX_THRESHOLD],
+    size: [MIN_SIZE, MAX_SIZE],
+    opacity: [MIN_OPACITY, MAX_OPACITY],
+};
 const UPLOAD_MAX_PX = 128;
 const EMOJI_MAX_GRAPHEMES = 4;
 
@@ -107,8 +113,10 @@ function norm(s) {
     s.place = PLACES.includes(s.place) ? s.place : DEFAULTS.place;
     s.move = MOVES.includes(s.move) ? s.move : DEFAULTS.move;
     s.gap = clampInt(s.gap, MIN_GAP, MAX_GAP, DEFAULTS.gap);
-    s.sideGap = clampInt(s.sideGap, MIN_SIDEGAP, MAX_SIDEGAP, DEFAULTS.sideGap);
-    s.centerOffset = clampInt(s.centerOffset, MIN_CENTER_OFFSET, MAX_CENTER_OFFSET, DEFAULTS.centerOffset);
+    // 옛 저장값(sideGap·centerOffset)은 걷어내고 새 좌우 여백 offsetX 하나로 합친다
+    delete s.sideGap;
+    delete s.centerOffset;
+    s.offsetX = clampInt(s.offsetX, MIN_OFFSET, MAX_OFFSET, DEFAULTS.offsetX);
     s.threshold = clampInt(s.threshold, MIN_THRESHOLD, MAX_THRESHOLD, DEFAULTS.threshold);
     s.kind = KINDS.includes(s.kind) ? s.kind : DEFAULTS.kind;
     // 옛 저장값(angle-down·arrows-down-to-line)은 기본 아이콘 angles-down 으로
@@ -117,7 +125,6 @@ function norm(s) {
     s.emoji = capEmoji(s.emoji);
     s.img = typeof s.img === 'string' ? s.img : '';
     s.size = clampInt(s.size, MIN_SIZE, MAX_SIZE, DEFAULTS.size);
-    if (s.size % SIZE_STEP) s.size = clampInt(s.size + 1, MIN_SIZE, MAX_SIZE, DEFAULTS.size);
     s.shape = SHAPES.includes(s.shape) ? s.shape : DEFAULTS.shape;
     s.iconColor = safeColor(s.iconColor);
     s.bgColor = safeColor(s.bgColor);
@@ -235,11 +242,12 @@ function positionButton(btn, chat) {
     const viewW = vv ? vv.width : window.innerWidth;
     const viewH = vv ? vv.height : window.innerHeight;
 
-    let left;
-    if (s.place === 'left') left = rect.left + s.sideGap;
-    else if (s.place === 'center') left = rect.left + (rect.width - size) / 2 + s.centerOffset;
-    else left = rect.right - size - s.sideGap;
-    left = Math.max(viewLeft, Math.min(left, viewLeft + viewW - size));
+    // 위치별 기준 자리(offsetX 0)에서 출발해, 슬라이더 방향 그대로(음수=왼쪽, 양수=오른쪽) 좌우로 옮긴다
+    let base;
+    if (s.place === 'left') base = rect.left + 20;
+    else if (s.place === 'center') base = rect.left + (rect.width - size) / 2;
+    else base = rect.right - size - 20;
+    const left = Math.max(viewLeft, Math.min(base + s.offsetX, viewLeft + viewW - size));
 
     // 입력창 위로 띄우되, 키보드가 올라와 보이는 영역이 줄어도 버튼은 화면 안에 남긴다
     let top = rect.top - s.gap - size;
@@ -403,27 +411,37 @@ function buildDrawer() {
                 <button type="button" class="ara-seg-btn" data-ara="move" data-value="smooth">부드럽게</button>
               </div></div>
             </div>
-            <div class="ara-row">
-              <label for="ara_gap">위아래 여백</label>
-              <div class="ara-ctrl ara-slider-ctrl">
-                <input id="ara_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="gap">
+            <div class="ara-row ara-numrow">
+              <div class="ara-numhead">
+                <label for="ara_gap">위아래 여백</label>
                 <span class="ara-val" data-val="gap"></span>
               </div>
-            </div>
-            <div class="ara-row">
-              <label for="ara_side_gap">좌우 여백</label>
-              <div class="ara-ctrl ara-slider-ctrl">
-                <input id="ara_side_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="sideGap">
-                <input id="ara_center_offset" type="range" class="ara-range" min="-100" max="100" step="1" data-ara="centerOffset" hidden>
-                <span class="ara-val" data-val="sideGap"></span>
-                <span class="ara-val" data-val="centerOffset" hidden></span>
+              <div class="ara-numctrl">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-dec" data-num="gap" aria-label="위아래 여백 줄이기"><i class="fa-solid fa-minus"></i></button>
+                <input id="ara_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="gap">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="gap" aria-label="위아래 여백 늘리기"><i class="fa-solid fa-plus"></i></button>
               </div>
             </div>
-            <div class="ara-row">
-              <label for="ara_threshold">버튼 표시 거리</label>
-              <div class="ara-ctrl ara-slider-ctrl">
-                <input id="ara_threshold" type="range" class="ara-range" min="40" max="400" step="1" data-ara="threshold">
+            <div class="ara-row ara-numrow">
+              <div class="ara-numhead">
+                <label for="ara_offset_x">좌우 여백</label>
+                <span class="ara-val" data-val="offsetX"></span>
+              </div>
+              <div class="ara-numctrl">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-dec" data-num="offsetX" aria-label="좌우 여백 줄이기"><i class="fa-solid fa-minus"></i></button>
+                <input id="ara_offset_x" type="range" class="ara-range" min="-48" max="48" step="1" data-ara="offsetX">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="offsetX" aria-label="좌우 여백 늘리기"><i class="fa-solid fa-plus"></i></button>
+              </div>
+            </div>
+            <div class="ara-row ara-numrow">
+              <div class="ara-numhead">
+                <label for="ara_threshold">버튼 표시 거리</label>
                 <span class="ara-val" data-val="threshold"></span>
+              </div>
+              <div class="ara-numctrl">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-dec" data-num="threshold" aria-label="버튼 표시 거리 줄이기"><i class="fa-solid fa-minus"></i></button>
+                <input id="ara_threshold" type="range" class="ara-range" min="40" max="400" step="1" data-ara="threshold">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="threshold" aria-label="버튼 표시 거리 늘리기"><i class="fa-solid fa-plus"></i></button>
               </div>
             </div>
             <button type="button" class="ara-btn ara-wide ara-reset-settings" data-ara="reset-settings">기본값 복원</button>
@@ -443,14 +461,15 @@ function buildDrawer() {
               </div></div>
             </div>
             <div class="ara-kind-body"></div>
-            <div class="ara-row">
-              <label>크기 (px)</label>
-              <div class="ara-ctrl">
-                <div class="ara-stepper">
-                  <button type="button" class="ara-btn ara-step-btn" data-ara="size-dec" aria-label="크기 줄이기"><i class="fa-solid fa-minus"></i></button>
-                  <span class="ara-step-val" data-val="size"></span>
-                  <button type="button" class="ara-btn ara-step-btn" data-ara="size-inc" aria-label="크기 늘리기"><i class="fa-solid fa-plus"></i></button>
-                </div>
+            <div class="ara-row ara-numrow">
+              <div class="ara-numhead">
+                <label for="ara_size">크기 (px)</label>
+                <span class="ara-val" data-val="size"></span>
+              </div>
+              <div class="ara-numctrl">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-dec" data-num="size" aria-label="크기 줄이기"><i class="fa-solid fa-minus"></i></button>
+                <input id="ara_size" type="range" class="ara-range" min="24" max="64" step="1" data-ara="size">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="size" aria-label="크기 늘리기"><i class="fa-solid fa-plus"></i></button>
               </div>
             </div>
             <div class="ara-row ara-row-stack">
@@ -462,11 +481,15 @@ function buildDrawer() {
               </div></div>
             </div>
             <div class="ara-colors"></div>
-            <div class="ara-row">
-              <label for="ara_opacity">불투명도</label>
-              <div class="ara-ctrl ara-slider-ctrl">
-                <input id="ara_opacity" type="range" class="ara-range" min="10" max="100" step="1" data-ara="opacity">
+            <div class="ara-row ara-numrow">
+              <div class="ara-numhead">
+                <label for="ara_opacity">불투명도</label>
                 <span class="ara-val" data-val="opacity"></span>
+              </div>
+              <div class="ara-numctrl">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-dec" data-num="opacity" aria-label="불투명도 줄이기"><i class="fa-solid fa-minus"></i></button>
+                <input id="ara_opacity" type="range" class="ara-range" min="10" max="100" step="1" data-ara="opacity">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="opacity" aria-label="불투명도 늘리기"><i class="fa-solid fa-plus"></i></button>
               </div>
             </div>
             <button type="button" class="ara-btn ara-wide ara-reset-icon" data-ara="reset-icon">기본값 복원</button>
@@ -568,23 +591,10 @@ function syncUI() {
         if (el) el.value = String(v);
     };
     setRange('gap', s.gap);
-    setRange('sideGap', s.sideGap);
-    setRange('centerOffset', s.centerOffset);
+    setRange('offsetX', s.offsetX);
     setRange('threshold', s.threshold);
+    setRange('size', s.size);
     setRange('opacity', s.opacity);
-
-    // 좌우 여백 줄: 가운데일 때만 centerOffset(-100~100), 왼쪽/오른쪽일 때만 sideGap(0~48)
-    const centerMode = s.place === 'center';
-    const sideInp = root.querySelector('input[data-ara="sideGap"]');
-    const offsetInp = root.querySelector('input[data-ara="centerOffset"]');
-    const sideVal = root.querySelector('[data-val="sideGap"]');
-    const offsetVal = root.querySelector('[data-val="centerOffset"]');
-    if (sideInp) sideInp.hidden = centerMode;
-    if (offsetInp) offsetInp.hidden = !centerMode;
-    if (sideVal) sideVal.hidden = centerMode;
-    if (offsetVal) offsetVal.hidden = !centerMode;
-    const gapLabel = root.querySelector('label[for="ara_side_gap"], label[for="ara_center_offset"]');
-    if (gapLabel) gapLabel.setAttribute('for', centerMode ? 'ara_center_offset' : 'ara_side_gap');
 
     root.querySelectorAll('.ara-preset').forEach(b => {
         const on = b.dataset.value === s.preset;
@@ -603,11 +613,10 @@ function updateBadges() {
         if (el) el.textContent = text;
     };
     put('gap', `${s.gap}px`);
-    put('sideGap', `${s.sideGap}px`);
-    put('centerOffset', `${s.centerOffset > 0 ? '+' : ''}${s.centerOffset}px`);
+    put('offsetX', `${s.offsetX > 0 ? '+' : ''}${s.offsetX}px`);
     put('threshold', `${s.threshold}px`);
     put('opacity', `${s.opacity}%`);
-    put('size', String(s.size));
+    put('size', `${s.size}px`);
 }
 
 const colorChannelIndex = ch => ({ r: 0, g: 1, b: 2 }[ch]);
@@ -674,17 +683,17 @@ function onDrawerInput(e) {
             s.gap = clampInt(t.value, MIN_GAP, MAX_GAP, DEFAULTS.gap);
             save(); updateBadges(); scheduleUpdate();
             break;
-        case 'sideGap':
-            s.sideGap = clampInt(t.value, MIN_SIDEGAP, MAX_SIDEGAP, DEFAULTS.sideGap);
-            save(); updateBadges(); scheduleUpdate();
-            break;
-        case 'centerOffset':
-            s.centerOffset = clampInt(t.value, MIN_CENTER_OFFSET, MAX_CENTER_OFFSET, DEFAULTS.centerOffset);
+        case 'offsetX':
+            s.offsetX = clampInt(t.value, MIN_OFFSET, MAX_OFFSET, DEFAULTS.offsetX);
             save(); updateBadges(); scheduleUpdate();
             break;
         case 'threshold':
             s.threshold = clampInt(t.value, MIN_THRESHOLD, MAX_THRESHOLD, DEFAULTS.threshold);
             save(); updateBadges(); scheduleUpdate();
+            break;
+        case 'size':
+            s.size = clampInt(t.value, MIN_SIZE, MAX_SIZE, DEFAULTS.size);
+            save(); updateBadges(); refreshButton();
             break;
         case 'opacity':
             s.opacity = clampInt(t.value, MIN_OPACITY, MAX_OPACITY, DEFAULTS.opacity);
@@ -746,13 +755,17 @@ function onDrawerClick(e) {
             syncUI();
             refreshButton();
             break;
-        case 'size-dec':
-        case 'size-inc':
-            s.size = clampInt(s.size + (a === 'size-inc' ? SIZE_STEP : -SIZE_STEP), MIN_SIZE, MAX_SIZE, DEFAULTS.size);
+        case 'num-dec':
+        case 'num-inc': {
+            const key = b.dataset.num;
+            const lim = NUM_LIMITS[key];
+            if (!lim) break;
+            s[key] = clampInt(s[key] + (a === 'num-inc' ? STEP : -STEP), lim[0], lim[1], DEFAULTS[key]);
             save();
             syncUI();
             refreshButton();
             break;
+        }
         case 'color-reset': {
             const key = b.dataset.key;
             if (key in colorOpen) {
