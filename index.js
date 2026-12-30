@@ -1,9 +1,11 @@
-// 아래로 (araero) v1.0.7 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.8 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
 const DEFAULTS = {
     enabled: true,
+    foldSettings: false,  // 설정 접이식 칸 열림 여부
+    foldIcon: false,      // 아이콘 꾸미기 접이식 칸 열림 여부
     place: 'right',       // left | center | right
     move: 'smooth',       // smooth | instant
     gap: 8,               // 위아래 여백 (0~48px)
@@ -110,6 +112,8 @@ const capEmoji = v => (typeof v === 'string' ? splitGraphemes(v).slice(0, EMOJI_
 
 function norm(s) {
     s.enabled = typeof s.enabled === 'boolean' ? s.enabled : DEFAULTS.enabled;
+    s.foldSettings = !!s.foldSettings;
+    s.foldIcon = !!s.foldIcon;
     s.place = PLACES.includes(s.place) ? s.place : DEFAULTS.place;
     s.move = MOVES.includes(s.move) ? s.move : DEFAULTS.move;
     s.gap = clampInt(s.gap, MIN_GAP, MAX_GAP, DEFAULTS.gap);
@@ -382,6 +386,7 @@ function buildDrawer() {
     if (getRoot()) return;
     const host = document.getElementById('extensions_settings2') || document.getElementById('extensions_settings');
     if (!host) return;
+    const s = S();
     const wrap = document.createElement('div');
     wrap.id = 'araero_drawer';
     wrap.className = 'extension_container araero-settings';
@@ -393,7 +398,7 @@ function buildDrawer() {
           <div class="ara-ctrl"><label class="ara-switch"><input id="ara_enabled" type="checkbox" data-ara="enabled"><span class="ara-switch-ui"></span></label></div>
         </div>
 
-        <details class="ara-fold" data-fold="settings">
+        <details class="ara-fold" data-fold="settings"${s.foldSettings ? ' open' : ''}>
           <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>설정</span></summary>
           <div class="ara-fold-body">
             <div class="ara-row ara-row-stack">
@@ -448,7 +453,7 @@ function buildDrawer() {
           </div>
         </details>
 
-        <details class="ara-fold" data-fold="icon">
+        <details class="ara-fold" data-fold="icon"${s.foldIcon ? ' open' : ''}>
           <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>아이콘 꾸미기</span></summary>
           <div class="ara-fold-body">
             <div class="ara-preview"><button type="button" class="araero-btn ara-preview-btn" tabindex="-1" aria-hidden="true"><span class="ara-icon"></span></button></div>
@@ -509,7 +514,13 @@ function buildDrawer() {
     });
     body.addEventListener('toggle', (e) => {
         const d = e.target;
-        if (d && d.tagName === 'DETAILS' && d.dataset.color) colorOpen[d.dataset.color] = d.open;
+        if (!d || d.tagName !== 'DETAILS') return;
+        if (d.dataset.color) { colorOpen[d.dataset.color] = d.open; return; }
+        // 설정·아이콘 꾸미기 접이식은 열림/닫힘을 저장해 다시 열어도 그대로 둔다
+        const key = d.dataset.fold === 'settings' ? 'foldSettings' : d.dataset.fold === 'icon' ? 'foldIcon' : '';
+        if (!key) return;
+        const s = S();
+        if (s[key] !== d.open) { s[key] = d.open; save(); }
     }, true);
 }
 
@@ -580,6 +591,13 @@ function syncUI() {
     const s = S();
     const enabled = root.querySelector('input[data-ara="enabled"]');
     if (enabled) enabled.checked = !!s.enabled;
+
+    const setFold = (name, open) => {
+        const el = root.querySelector(`details.ara-fold[data-fold="${name}"]`);
+        if (el && el.open !== !!open) el.open = !!open;
+    };
+    setFold('settings', s.foldSettings);
+    setFold('icon', s.foldIcon);
 
     root.querySelectorAll('.ara-seg-btn').forEach(b => {
         const on = s[b.dataset.ara] === b.dataset.value;
