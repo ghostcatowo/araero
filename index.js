@@ -1,4 +1,4 @@
-// 아래로 (araero) v1.0.5 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.6 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
@@ -13,7 +13,7 @@ const DEFAULTS = {
     preset: 'angles-down',
     emoji: '',
     img: '',
-    size: 34,             // 24~64px
+    size: 35,             // 24~64px
     shape: 'circle',      // circle | rounded | none
     iconColor: '',        // '' = 테마 색 따라가기
     bgColor: '',
