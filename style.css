@@ -1,4 +1,4 @@
-/* 아래로 (araero) v1.0.1 */
+/* 아래로 (araero) v1.0.2 */
 /* .inline-drawer-content 의 display는 건드리지 않는다 (SillyTavern이 접기/펼치기를 제어) */
 
 /* 맨 아래로 버튼 (설정 안 미리보기 버튼도 같은 모양 사용) */
@@ -77,21 +77,19 @@
     cursor: default;
 }
 
-/* 설정 화면 */
+/* 설정 화면: 고펜·새고처럼 바깥을 큰 둥근 테두리 하나로 감싼다 */
 .araero-settings .ara-body {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 4px 0 0;
+    margin: 4px 0 8px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border-radius: 12px;
     text-align: left;
     color: var(--SmartThemeBodyColor, #e6e8ee);
     word-break: keep-all;
-}
-
-.araero-settings .ara-section-title {
-    font-size: 0.85em;
-    opacity: 0.65;
-    line-height: 1.4;
 }
 
 .araero-settings .ara-row {
@@ -253,7 +251,7 @@
     white-space: nowrap;
 }
 
-/* 아이콘 꾸미기 접이식 칸 */
+/* 설정·아이콘 꾸미기 접이식 칸 (위 구분선만 옅게) */
 .araero-settings .ara-fold {
     border: 0;
     border-top: 1px solid rgba(128, 128, 128, 0.28);
@@ -357,7 +355,8 @@
 
 .araero-settings .ara-wide { width: 100%; }
 .araero-settings .ara-upload { width: 100%; }
-.araero-settings .ara-reset-all { min-height: 40px; }
+.araero-settings .ara-reset-settings,
+.araero-settings .ara-reset-icon { min-height: 40px; }
 
 /* 기본 아이콘 4종 */
 .araero-settings .ara-preset {

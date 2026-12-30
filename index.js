@@ -1,4 +1,4 @@
-// 아래로 (araero) v1.0.1 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.2 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
@@ -21,6 +21,8 @@ const DEFAULTS = {
     opacity: 90,          // 10~100%
 };
 
+const SETTINGS_KEYS = ['place', 'move', 'gap', 'sideGap', 'threshold'];
+const ICON_KEYS = ['kind', 'preset', 'emoji', 'img', 'size', 'shape', 'iconColor', 'bgColor', 'borderColor', 'opacity'];
 const PRESETS = ['chevron-down', 'angles-down', 'arrow-down', 'arrows-down-to-line'];
 const PLACES = ['left', 'center', 'right'];
 const MOVES = ['instant', 'smooth'];
@@ -374,49 +376,55 @@ function buildDrawer() {
     wrap.innerHTML = `<div class="inline-drawer">
       <div class="inline-drawer-toggle inline-drawer-header"><b><i class="fa-solid fa-chevron-down"></i> 아래로</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
       <div class="inline-drawer-content"><div class="ara-body">
-        <div class="ara-section-title">설정</div>
         <div class="ara-row">
-          <label for="ara_enabled">버튼 활성화</label>
+          <label for="ara_enabled">활성화</label>
           <div class="ara-ctrl"><label class="ara-switch"><input id="ara_enabled" type="checkbox" data-ara="enabled"><span class="ara-switch-ui"></span></label></div>
         </div>
-        <div class="ara-row ara-row-stack">
-          <label>위치</label>
-          <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="위치">
-            <button type="button" class="ara-seg-btn" data-ara="place" data-value="left">왼쪽</button>
-            <button type="button" class="ara-seg-btn" data-ara="place" data-value="center">가운데</button>
-            <button type="button" class="ara-seg-btn" data-ara="place" data-value="right">오른쪽</button>
-          </div></div>
-        </div>
-        <div class="ara-row ara-row-stack">
-          <label>이동 방식</label>
-          <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="이동 방식">
-            <button type="button" class="ara-seg-btn" data-ara="move" data-value="instant">바로 이동</button>
-            <button type="button" class="ara-seg-btn" data-ara="move" data-value="smooth">부드럽게</button>
-          </div></div>
-        </div>
-        <div class="ara-row">
-          <label for="ara_gap">입력창 위 여백</label>
-          <div class="ara-ctrl ara-slider-ctrl">
-            <input id="ara_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="gap">
-            <span class="ara-val" data-val="gap"></span>
-          </div>
-        </div>
-        <div class="ara-row">
-          <label for="ara_side_gap">좌우 여백</label>
-          <div class="ara-ctrl ara-slider-ctrl">
-            <input id="ara_side_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="sideGap">
-            <span class="ara-val" data-val="sideGap"></span>
-          </div>
-        </div>
-        <div class="ara-row">
-          <label for="ara_threshold">나타나는 거리</label>
-          <div class="ara-ctrl ara-slider-ctrl">
-            <input id="ara_threshold" type="range" class="ara-range" min="40" max="400" step="1" data-ara="threshold">
-            <span class="ara-val" data-val="threshold"></span>
-          </div>
-        </div>
 
-        <details class="ara-fold" data-ara="fold">
+        <details class="ara-fold" data-fold="settings">
+          <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>설정</span></summary>
+          <div class="ara-fold-body">
+            <div class="ara-row ara-row-stack">
+              <label>위치</label>
+              <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="위치">
+                <button type="button" class="ara-seg-btn" data-ara="place" data-value="left">왼쪽</button>
+                <button type="button" class="ara-seg-btn" data-ara="place" data-value="center">가운데</button>
+                <button type="button" class="ara-seg-btn" data-ara="place" data-value="right">오른쪽</button>
+              </div></div>
+            </div>
+            <div class="ara-row ara-row-stack">
+              <label>이동 방식</label>
+              <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="이동 방식">
+                <button type="button" class="ara-seg-btn" data-ara="move" data-value="instant">바로 이동</button>
+                <button type="button" class="ara-seg-btn" data-ara="move" data-value="smooth">부드럽게</button>
+              </div></div>
+            </div>
+            <div class="ara-row">
+              <label for="ara_gap">입력창 위 여백</label>
+              <div class="ara-ctrl ara-slider-ctrl">
+                <input id="ara_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="gap">
+                <span class="ara-val" data-val="gap"></span>
+              </div>
+            </div>
+            <div class="ara-row">
+              <label for="ara_side_gap">좌우 여백</label>
+              <div class="ara-ctrl ara-slider-ctrl">
+                <input id="ara_side_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="sideGap">
+                <span class="ara-val" data-val="sideGap"></span>
+              </div>
+            </div>
+            <div class="ara-row">
+              <label for="ara_threshold">나타나는 거리</label>
+              <div class="ara-ctrl ara-slider-ctrl">
+                <input id="ara_threshold" type="range" class="ara-range" min="40" max="400" step="1" data-ara="threshold">
+                <span class="ara-val" data-val="threshold"></span>
+              </div>
+            </div>
+            <button type="button" class="ara-btn ara-wide ara-reset-settings" data-ara="reset-settings">기본값 복원</button>
+          </div>
+        </details>
+
+        <details class="ara-fold" data-fold="icon">
           <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>아이콘 꾸미기</span></summary>
           <div class="ara-fold-body">
             <div class="ara-preview"><button type="button" class="araero-btn ara-preview-btn" tabindex="-1" aria-hidden="true"><span class="ara-icon"></span></button></div>
@@ -455,10 +463,9 @@ function buildDrawer() {
                 <span class="ara-val" data-val="opacity"></span>
               </div>
             </div>
+            <button type="button" class="ara-btn ara-wide ara-reset-icon" data-ara="reset-icon">기본값 복원</button>
           </div>
         </details>
-
-        <button type="button" class="ara-btn ara-wide ara-reset-all" data-ara="reset-all">기본값 복원</button>
       </div></div>
     </div>`;
     host.appendChild(wrap);
@@ -735,17 +742,29 @@ function onDrawerClick(e) {
             if (file) file.click();
             break;
         }
-        case 'reset-all':
-            restoreDefaults();
+        case 'reset-settings':
+            restoreSettingsDefaults();
+            break;
+        case 'reset-icon':
+            restoreIconDefaults();
             break;
         default:
             break;
     }
 }
 
-function restoreDefaults() {
+// 기본값 복원은 각 접이식 칸 안의 항목만 되돌린다 (활성화 스위치와 다른 칸은 그대로)
+function restoreSettingsDefaults() {
     const s = S();
-    Object.assign(s, DEFAULTS);
+    for (const key of SETTINGS_KEYS) s[key] = DEFAULTS[key];
+    save();
+    syncUI();
+    scheduleUpdate();
+}
+
+function restoreIconDefaults() {
+    const s = S();
+    for (const key of ICON_KEYS) s[key] = DEFAULTS[key];
     brokenImg = '';
     colorOpen.iconColor = colorOpen.bgColor = colorOpen.borderColor = false;
     save();
