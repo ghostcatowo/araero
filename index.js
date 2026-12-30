@@ -1,4 +1,4 @@
-// 아래로 (araero) v1.0.8 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.9 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
@@ -11,6 +11,7 @@ const DEFAULTS = {
     gap: 8,               // 위아래 여백 (0~48px)
     offsetX: 0,           // 좌우 여백 (-48~48px) — 0 기준 대칭 이동
     threshold: 120,       // 버튼 표시 거리 (40~400px)
+    autoHide: 0,          // 자동 숨김 (0 = 끄기, 1~10초)
     kind: 'default',      // default | emoji | image
     preset: 'angles-down',
     emoji: '',
@@ -23,7 +24,7 @@ const DEFAULTS = {
     opacity: 90,          // 10~100%
 };
 
-const SETTINGS_KEYS = ['place', 'move', 'gap', 'offsetX', 'threshold'];
+const SETTINGS_KEYS = ['place', 'move', 'gap', 'offsetX', 'threshold', 'autoHide'];
 const ICON_KEYS = ['kind', 'preset', 'emoji', 'img', 'size', 'shape', 'iconColor', 'bgColor', 'borderColor', 'opacity'];
 const PRESETS = ['chevron-down', 'angles-down', 'arrow-down', 'arrow-down-long', 'down-long'];
 const PLACES = ['left', 'center', 'right'];
@@ -42,11 +43,14 @@ const MIN_SIZE = 24, MAX_SIZE = 64;
 const MIN_GAP = 0, MAX_GAP = 48;
 const MIN_OFFSET = -48, MAX_OFFSET = 48;
 const MIN_THRESHOLD = 40, MAX_THRESHOLD = 400;
+const MIN_AUTOHIDE = 0, MAX_AUTOHIDE = 10;
 const MIN_OPACITY = 10, MAX_OPACITY = 100;
+const IDLE_HIDDEN = 'ara-idle-hidden';
 const NUM_LIMITS = {
     gap: [MIN_GAP, MAX_GAP],
     offsetX: [MIN_OFFSET, MAX_OFFSET],
     threshold: [MIN_THRESHOLD, MAX_THRESHOLD],
+    autoHide: [MIN_AUTOHIDE, MAX_AUTOHIDE],
     size: [MIN_SIZE, MAX_SIZE],
     opacity: [MIN_OPACITY, MAX_OPACITY],
 };
@@ -62,6 +66,8 @@ let roForm = null;
 let moChat = null;
 let moSheld = null;
 let moForm = null;
+let autoHideTimer = 0;    // 자동 숨김 예약 타이머
+let hoverBtn = false;     // PC 마우스가 버튼 위에 머무는 동안 자동 숨김을 멈춘다
 const colorOpen = { iconColor: false, bgColor: false, borderColor: false };
 
 /* ---------------- 공통 ---------------- */
@@ -122,6 +128,7 @@ function norm(s) {
     delete s.centerOffset;
     s.offsetX = clampInt(s.offsetX, MIN_OFFSET, MAX_OFFSET, DEFAULTS.offsetX);
     s.threshold = clampInt(s.threshold, MIN_THRESHOLD, MAX_THRESHOLD, DEFAULTS.threshold);
+    s.autoHide = clampInt(s.autoHide, MIN_AUTOHIDE, MAX_AUTOHIDE, DEFAULTS.autoHide);
     s.kind = KINDS.includes(s.kind) ? s.kind : DEFAULTS.kind;
     // 옛 저장값(angle-down·arrows-down-to-line)은 기본 아이콘 angles-down 으로
     if (s.preset === 'angle-down' || s.preset === 'arrows-down-to-line') s.preset = 'angles-down';
@@ -268,6 +275,63 @@ function setShown(btn, show) {
     btn.tabIndex = show ? 0 : -1;
 }
 
+function clearIdleTimer() {
+    if (autoHideTimer) { clearTimeout(autoHideTimer); autoHideTimer = 0; }
+}
+
+// 버튼이 보이는 상태(스크롤 거리 > 임계값)일 때만 유휴 타이머를 시작한다
+function startIdleTimer() {
+    clearIdleTimer();
+    const btn = document.getElementById('araero_btn');
+    if (!btn) return;
+    const s = S();
+    if (!s.enabled || s.autoHide <= 0) return;
+    if (hoverBtn || !btn.classList.contains('is-show')) return;
+    autoHideTimer = setTimeout(() => {
+        autoHideTimer = 0;
+        const b = document.getElementById('araero_btn');
+        const cur = S();
+        if (!b || cur.autoHide <= 0 || hoverBtn || !b.classList.contains('is-show')) return;
+        b.classList.add(IDLE_HIDDEN);
+    }, s.autoHide * 1000);
+}
+
+// 깨우기: 활성 상태이고 스크롤 거리가 임계값 밖일 때만 숨김을 풀고 타이머를 새로 시작한다
+function wakeIdle() {
+    const btn = document.getElementById('araero_btn');
+    if (!btn) return;
+    const s = S();
+    const chat = getChat();
+    if (!s.enabled || !chat || s.autoHide <= 0) return;
+    const dist = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+    if (dist < s.threshold) return;
+    btn.classList.remove(IDLE_HIDDEN);
+    startIdleTimer();
+}
+
+function onChatScroll() {
+    wakeIdle();
+    scheduleUpdate();
+}
+
+function onChatPointerMove(e) {
+    // PC 마우스 이동만 깨운다 (터치 이동은 무시)
+    if (e.pointerType === 'mouse') wakeIdle();
+}
+
+// 설정에서 자동 숨김 값을 바꿨을 때 바로 반영한다
+function onAutoHideSettingChanged() {
+    const s = S();
+    const btn = document.getElementById('araero_btn');
+    if (!btn) return;
+    if (s.autoHide <= 0) {
+        clearIdleTimer();
+        btn.classList.remove(IDLE_HIDDEN);
+        return;
+    }
+    if (btn.classList.contains('is-show') && !btn.classList.contains(IDLE_HIDDEN) && !hoverBtn) startIdleTimer();
+}
+
 function update() {
     const btn = document.getElementById('araero_btn');
     if (!btn) return;
@@ -279,7 +343,24 @@ function update() {
         show = dist >= s.threshold;
     }
     if (chat) positionButton(btn, chat);
+    const wasShown = btn.classList.contains('is-show');
     setShown(btn, show);
+    if (!show) {
+        // 임계값 안쪽·꺼짐·채팅 숨김: 자동 숨김을 기다리지 않고 바로 숨기고 예약도 지운다
+        clearIdleTimer();
+        btn.classList.remove(IDLE_HIDDEN);
+        return;
+    }
+    if (!wasShown) {
+        // 아래에 있어 숨겨져 있던 버튼이 새 메시지·높이 변화로 다시 필요해진 순간: 깨우고 타이머 시작
+        btn.classList.remove(IDLE_HIDDEN);
+        startIdleTimer();
+    } else if (s.autoHide <= 0) {
+        clearIdleTimer();
+        btn.classList.remove(IDLE_HIDDEN);
+    } else if (!autoHideTimer && !btn.classList.contains(IDLE_HIDDEN) && !hoverBtn) {
+        startIdleTimer();
+    }
 }
 
 function onButtonClick() {
@@ -306,6 +387,16 @@ function ensureButton() {
     btn.tabIndex = -1;
     btn.innerHTML = '<span class="ara-icon"></span>';
     btn.addEventListener('click', onButtonClick);
+    // PC: 버튼 위에 마우스를 올리고 있는 동안은 자동 숨김을 멈춘다
+    btn.addEventListener('mouseenter', () => {
+        hoverBtn = true;
+        clearIdleTimer();
+    });
+    btn.addEventListener('mouseleave', () => {
+        hoverBtn = false;
+        const b = document.getElementById('araero_btn');
+        if (b && b.classList.contains('is-show') && !b.classList.contains(IDLE_HIDDEN)) startIdleTimer();
+    });
     document.body.appendChild(btn);
 }
 
@@ -324,6 +415,8 @@ function bindObservers() {
     const chat = getChat();
     const form = getForm();
     const sheld = document.getElementById('sheld');
+    clearIdleTimer();
+    document.getElementById('araero_btn')?.classList.remove(IDLE_HIDDEN);
     if (roChat) { roChat.disconnect(); roChat = null; }
     if (roForm) { roForm.disconnect(); roForm = null; }
     if (moChat) { moChat.disconnect(); moChat = null; }
@@ -356,7 +449,11 @@ function bindObservers() {
         }
     }
     if (chat && chat !== scrollBoundEl) {
-        chat.addEventListener('scroll', scheduleUpdate, { passive: true });
+        chat.addEventListener('scroll', onChatScroll, { passive: true });
+        chat.addEventListener('pointerdown', wakeIdle, { passive: true });
+        chat.addEventListener('touchstart', wakeIdle, { passive: true });
+        chat.addEventListener('click', wakeIdle, { passive: true });
+        chat.addEventListener('pointermove', onChatPointerMove, { passive: true });
         scrollBoundEl = chat;
     }
 }
@@ -447,6 +544,17 @@ function buildDrawer() {
                 <button type="button" class="ara-btn ara-step-btn" data-ara="num-dec" data-num="threshold" aria-label="버튼 표시 거리 줄이기"><i class="fa-solid fa-minus"></i></button>
                 <input id="ara_threshold" type="range" class="ara-range" min="40" max="400" step="1" data-ara="threshold">
                 <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="threshold" aria-label="버튼 표시 거리 늘리기"><i class="fa-solid fa-plus"></i></button>
+              </div>
+            </div>
+            <div class="ara-row ara-numrow">
+              <div class="ara-numhead">
+                <label for="ara_auto_hide">자동 숨김</label>
+                <span class="ara-val" data-val="autoHide"></span>
+              </div>
+              <div class="ara-numctrl">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-dec" data-num="autoHide" aria-label="자동 숨김 감소"><i class="fa-solid fa-minus"></i></button>
+                <input id="ara_auto_hide" type="range" class="ara-range" min="0" max="10" step="1" data-ara="autoHide" aria-label="자동 숨김">
+                <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="autoHide" aria-label="자동 숨김 증가"><i class="fa-solid fa-plus"></i></button>
               </div>
             </div>
             <button type="button" class="ara-btn ara-wide ara-reset-settings" data-ara="reset-settings">기본값 복원</button>
@@ -611,6 +719,7 @@ function syncUI() {
     setRange('gap', s.gap);
     setRange('offsetX', s.offsetX);
     setRange('threshold', s.threshold);
+    setRange('autoHide', s.autoHide);
     setRange('size', s.size);
     setRange('opacity', s.opacity);
 
@@ -633,6 +742,7 @@ function updateBadges() {
     put('gap', `${s.gap}px`);
     put('offsetX', `${s.offsetX > 0 ? '+' : ''}${s.offsetX}px`);
     put('threshold', `${s.threshold}px`);
+    put('autoHide', s.autoHide === 0 ? '끄기' : `${s.autoHide}초`);
     put('opacity', `${s.opacity}%`);
     put('size', `${s.size}px`);
 }
@@ -709,6 +819,10 @@ function onDrawerInput(e) {
             s.threshold = clampInt(t.value, MIN_THRESHOLD, MAX_THRESHOLD, DEFAULTS.threshold);
             save(); updateBadges(); scheduleUpdate();
             break;
+        case 'autoHide':
+            s.autoHide = clampInt(t.value, MIN_AUTOHIDE, MAX_AUTOHIDE, DEFAULTS.autoHide);
+            save(); updateBadges(); onAutoHideSettingChanged();
+            break;
         case 'size':
             s.size = clampInt(t.value, MIN_SIZE, MAX_SIZE, DEFAULTS.size);
             save(); updateBadges(); refreshButton();
@@ -782,6 +896,7 @@ function onDrawerClick(e) {
             save();
             syncUI();
             refreshButton();
+            if (key === 'autoHide') onAutoHideSettingChanged();
             break;
         }
         case 'color-reset': {
@@ -817,6 +932,7 @@ function restoreSettingsDefaults() {
     save();
     syncUI();
     scheduleUpdate();
+    onAutoHideSettingChanged();
 }
 
 function restoreIconDefaults() {
