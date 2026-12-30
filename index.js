@@ -1,11 +1,11 @@
-// 아래로 (araero) v1.0.6 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.7 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
 const DEFAULTS = {
     enabled: true,
     place: 'right',       // left | center | right
-    move: 'instant',      // instant | smooth
+    move: 'smooth',       // smooth | instant
     gap: 8,               // 위아래 여백 (0~48px)
     offsetX: 0,           // 좌우 여백 (-48~48px) — 0 기준 대칭 이동
     threshold: 120,       // 버튼 표시 거리 (40~400px)
@@ -25,7 +25,7 @@ const SETTINGS_KEYS = ['place', 'move', 'gap', 'offsetX', 'threshold'];
 const ICON_KEYS = ['kind', 'preset', 'emoji', 'img', 'size', 'shape', 'iconColor', 'bgColor', 'borderColor', 'opacity'];
 const PRESETS = ['chevron-down', 'angles-down', 'arrow-down', 'arrow-down-long', 'down-long'];
 const PLACES = ['left', 'center', 'right'];
-const MOVES = ['instant', 'smooth'];
+const MOVES = ['smooth', 'instant'];
 const KINDS = ['default', 'emoji', 'image'];
 const SHAPES = ['circle', 'rounded', 'none'];
 const COLOR_VARS = {
@@ -407,8 +407,8 @@ function buildDrawer() {
             <div class="ara-row ara-row-stack">
               <label>이동 방식</label>
               <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="이동 방식">
-                <button type="button" class="ara-seg-btn" data-ara="move" data-value="instant">바로 이동</button>
                 <button type="button" class="ara-seg-btn" data-ara="move" data-value="smooth">부드럽게</button>
+                <button type="button" class="ara-seg-btn" data-ara="move" data-value="instant">빠르게</button>
               </div></div>
             </div>
             <div class="ara-row ara-numrow">
