@@ -1,4 +1,4 @@
-// 아래로 (araero) v1.0.2 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.3 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
@@ -6,11 +6,12 @@ const DEFAULTS = {
     enabled: true,
     place: 'right',       // left | center | right
     move: 'instant',      // instant | smooth
-    gap: 12,              // 입력창 위 여백 (0~48px)
-    sideGap: 20,          // 좌우 여백 (0~48px)
-    threshold: 120,       // 나타나는 거리 (40~400px)
+    gap: 12,              // 위아래 여백 (0~48px)
+    sideGap: 20,          // 좌우 여백 (0~48px) — 왼쪽/오른쪽일 때
+    centerOffset: 0,      // 가운데 좌우 오프셋 (-100~100px) — 가운데일 때
+    threshold: 120,       // 버튼 표시 거리 (40~400px)
     kind: 'default',      // default | emoji | image
-    preset: 'chevron-down',
+    preset: 'angles-down',
     emoji: '',
     img: '',
     size: 40,             // 24~64px
@@ -21,9 +22,9 @@ const DEFAULTS = {
     opacity: 90,          // 10~100%
 };
 
-const SETTINGS_KEYS = ['place', 'move', 'gap', 'sideGap', 'threshold'];
+const SETTINGS_KEYS = ['place', 'move', 'gap', 'sideGap', 'centerOffset', 'threshold'];
 const ICON_KEYS = ['kind', 'preset', 'emoji', 'img', 'size', 'shape', 'iconColor', 'bgColor', 'borderColor', 'opacity'];
-const PRESETS = ['chevron-down', 'angles-down', 'arrow-down', 'arrows-down-to-line'];
+const PRESETS = ['angles-down', 'chevron-down', 'arrow-down', 'down-long', 'arrow-down-long'];
 const PLACES = ['left', 'center', 'right'];
 const MOVES = ['instant', 'smooth'];
 const KINDS = ['default', 'emoji', 'image'];
@@ -38,6 +39,7 @@ const EDGE = 8;
 const MIN_SIZE = 24, MAX_SIZE = 64, SIZE_STEP = 2;
 const MIN_GAP = 0, MAX_GAP = 48;
 const MIN_SIDEGAP = 0, MAX_SIDEGAP = 48;
+const MIN_CENTER_OFFSET = -100, MAX_CENTER_OFFSET = 100;
 const MIN_THRESHOLD = 40, MAX_THRESHOLD = 400;
 const MIN_OPACITY = 10, MAX_OPACITY = 100;
 const UPLOAD_MAX_PX = 128;
@@ -106,9 +108,11 @@ function norm(s) {
     s.move = MOVES.includes(s.move) ? s.move : DEFAULTS.move;
     s.gap = clampInt(s.gap, MIN_GAP, MAX_GAP, DEFAULTS.gap);
     s.sideGap = clampInt(s.sideGap, MIN_SIDEGAP, MAX_SIDEGAP, DEFAULTS.sideGap);
+    s.centerOffset = clampInt(s.centerOffset, MIN_CENTER_OFFSET, MAX_CENTER_OFFSET, DEFAULTS.centerOffset);
     s.threshold = clampInt(s.threshold, MIN_THRESHOLD, MAX_THRESHOLD, DEFAULTS.threshold);
     s.kind = KINDS.includes(s.kind) ? s.kind : DEFAULTS.kind;
-    if (s.preset === 'angle-down') s.preset = 'chevron-down';   // 옛 저장값은 기본 화살표로
+    // 옛 저장값(angle-down·arrows-down-to-line)은 기본 아이콘 angles-down 으로
+    if (s.preset === 'angle-down' || s.preset === 'arrows-down-to-line') s.preset = 'angles-down';
     s.preset = PRESETS.includes(s.preset) ? s.preset : DEFAULTS.preset;
     s.emoji = capEmoji(s.emoji);
     s.img = typeof s.img === 'string' ? s.img : '';
@@ -233,7 +237,7 @@ function positionButton(btn, chat) {
 
     let left;
     if (s.place === 'left') left = rect.left + s.sideGap;
-    else if (s.place === 'center') left = rect.left + (rect.width - size) / 2;
+    else if (s.place === 'center') left = rect.left + (rect.width - size) / 2 + s.centerOffset;
     else left = rect.right - size - s.sideGap;
     left = Math.max(viewLeft, Math.min(left, viewLeft + viewW - size));
 
@@ -374,7 +378,7 @@ function buildDrawer() {
     wrap.id = 'araero_drawer';
     wrap.className = 'extension_container araero-settings';
     wrap.innerHTML = `<div class="inline-drawer">
-      <div class="inline-drawer-toggle inline-drawer-header"><b><i class="fa-solid fa-chevron-down"></i> 아래로</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
+      <div class="inline-drawer-toggle inline-drawer-header"><b><i class="fa-solid fa-angles-down"></i> 아래로</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
       <div class="inline-drawer-content"><div class="ara-body">
         <div class="ara-row">
           <label for="ara_enabled">활성화</label>
@@ -400,7 +404,7 @@ function buildDrawer() {
               </div></div>
             </div>
             <div class="ara-row">
-              <label for="ara_gap">입력창 위 여백</label>
+              <label for="ara_gap">위아래 여백</label>
               <div class="ara-ctrl ara-slider-ctrl">
                 <input id="ara_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="gap">
                 <span class="ara-val" data-val="gap"></span>
@@ -410,11 +414,13 @@ function buildDrawer() {
               <label for="ara_side_gap">좌우 여백</label>
               <div class="ara-ctrl ara-slider-ctrl">
                 <input id="ara_side_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="sideGap">
+                <input id="ara_center_offset" type="range" class="ara-range" min="-100" max="100" step="1" data-ara="centerOffset" hidden>
                 <span class="ara-val" data-val="sideGap"></span>
+                <span class="ara-val" data-val="centerOffset" hidden></span>
               </div>
             </div>
             <div class="ara-row">
-              <label for="ara_threshold">나타나는 거리</label>
+              <label for="ara_threshold">버튼 표시 거리</label>
               <div class="ara-ctrl ara-slider-ctrl">
                 <input id="ara_threshold" type="range" class="ara-range" min="40" max="400" step="1" data-ara="threshold">
                 <span class="ara-val" data-val="threshold"></span>
@@ -492,7 +498,9 @@ function colorRowHtml(key, label) {
         const label2 = `aria-label="${label} ${'RGB'[i]}"`;
         return `<div class="ara-chrow"><b>${'RGB'[i]}</b><input type="range" min="0" max="255" step="1" class="ara-rng ara-rng-${c}" data-ara="rgb" data-key="${key}" data-ch="${c}" value="${[r, g, b][i]}" ${label2}><input type="number" inputmode="numeric" min="0" max="255" class="text_pole ara-rgb" data-ara="rgbnum" data-key="${key}" data-ch="${c}" value="${[r, g, b][i]}" ${label2}></div>`;
     }).join('');
-    return `<details class="ara-colorfold" data-color="${key}"${colorOpen[key] ? ' open' : ''}><summary><span class="ara-swatch" style="background:${rgb2hex(r, g, b)}"></span><span class="ara-color-label">${label}</span><span class="ara-color-state">${val ? `RGB ${r}, ${g}, ${b}` : '기본색'}</span></summary><div class="ara-colorrow">${ch}<div class="ara-colortop"><button type="button" class="ara-btn ara-reset-color" data-ara="color-reset" data-key="${key}"><span>${val ? '기본색으로' : '기본색 사용 중'}</span></button></div></div></details>`;
+    // 컬러 이모지 안내는 아이콘 색 접이식 칸 안, RGB 줄 위에만 둔다 (기본·이미지 탭에는 없음)
+    const note = key === 'iconColor' && s.kind === 'emoji' ? '<div class="ara-note">컬러 이모지는 색이 적용되지 않아요.</div>' : '';
+    return `<details class="ara-colorfold" data-color="${key}"${colorOpen[key] ? ' open' : ''}><summary><span class="ara-swatch" style="background:${rgb2hex(r, g, b)}"></span><span class="ara-color-label">${label}</span><span class="ara-color-state">${val ? `RGB ${r}, ${g}, ${b}` : '기본색'}</span></summary><div class="ara-colorrow">${note}${ch}<div class="ara-colortop"><button type="button" class="ara-btn ara-reset-color" data-ara="color-reset" data-key="${key}"><span>${val ? '기본색으로' : '기본색 사용 중'}</span></button></div></div></details>`;
 }
 
 function renderColors() {
@@ -502,7 +510,6 @@ function renderColors() {
     let html = '';
     if (s.kind !== 'image') {
         html += colorRowHtml('iconColor', '아이콘 색');
-        if (s.kind === 'emoji') html += '<div class="ara-note">컬러 이모지는 색이 적용되지 않아요.</div>';
     }
     html += colorRowHtml('bgColor', '배경 색');
     if (s.shape !== 'none') html += colorRowHtml('borderColor', '테두리 색');
@@ -562,8 +569,22 @@ function syncUI() {
     };
     setRange('gap', s.gap);
     setRange('sideGap', s.sideGap);
+    setRange('centerOffset', s.centerOffset);
     setRange('threshold', s.threshold);
     setRange('opacity', s.opacity);
+
+    // 좌우 여백 줄: 가운데일 때만 centerOffset(-100~100), 왼쪽/오른쪽일 때만 sideGap(0~48)
+    const centerMode = s.place === 'center';
+    const sideInp = root.querySelector('input[data-ara="sideGap"]');
+    const offsetInp = root.querySelector('input[data-ara="centerOffset"]');
+    const sideVal = root.querySelector('[data-val="sideGap"]');
+    const offsetVal = root.querySelector('[data-val="centerOffset"]');
+    if (sideInp) sideInp.hidden = centerMode;
+    if (offsetInp) offsetInp.hidden = !centerMode;
+    if (sideVal) sideVal.hidden = centerMode;
+    if (offsetVal) offsetVal.hidden = !centerMode;
+    const gapLabel = root.querySelector('label[for="ara_side_gap"], label[for="ara_center_offset"]');
+    if (gapLabel) gapLabel.setAttribute('for', centerMode ? 'ara_center_offset' : 'ara_side_gap');
 
     root.querySelectorAll('.ara-preset').forEach(b => {
         const on = b.dataset.value === s.preset;
@@ -583,6 +604,7 @@ function updateBadges() {
     };
     put('gap', `${s.gap}px`);
     put('sideGap', `${s.sideGap}px`);
+    put('centerOffset', `${s.centerOffset > 0 ? '+' : ''}${s.centerOffset}px`);
     put('threshold', `${s.threshold}px`);
     put('opacity', `${s.opacity}%`);
     put('size', String(s.size));
@@ -654,6 +676,10 @@ function onDrawerInput(e) {
             break;
         case 'sideGap':
             s.sideGap = clampInt(t.value, MIN_SIDEGAP, MAX_SIDEGAP, DEFAULTS.sideGap);
+            save(); updateBadges(); scheduleUpdate();
+            break;
+        case 'centerOffset':
+            s.centerOffset = clampInt(t.value, MIN_CENTER_OFFSET, MAX_CENTER_OFFSET, DEFAULTS.centerOffset);
             save(); updateBadges(); scheduleUpdate();
             break;
         case 'threshold':
