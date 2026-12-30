@@ -1,4 +1,4 @@
-// 아래로 (araero) v1.0.3 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.4 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
@@ -24,7 +24,7 @@ const DEFAULTS = {
 
 const SETTINGS_KEYS = ['place', 'move', 'gap', 'sideGap', 'centerOffset', 'threshold'];
 const ICON_KEYS = ['kind', 'preset', 'emoji', 'img', 'size', 'shape', 'iconColor', 'bgColor', 'borderColor', 'opacity'];
-const PRESETS = ['angles-down', 'chevron-down', 'arrow-down', 'down-long', 'arrow-down-long'];
+const PRESETS = ['chevron-down', 'angles-down', 'arrow-down', 'arrow-down-long', 'down-long'];
 const PLACES = ['left', 'center', 'right'];
 const MOVES = ['instant', 'smooth'];
 const KINDS = ['default', 'emoji', 'image'];
