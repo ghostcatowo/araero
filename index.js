@@ -1,4 +1,4 @@
-// 아래로 (araero) v1.0.10 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.11 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
@@ -46,9 +46,6 @@ const MIN_THRESHOLD = 40, MAX_THRESHOLD = 400;
 const MIN_AUTOHIDE = 0, MAX_AUTOHIDE = 10;
 const MIN_OPACITY = 10, MAX_OPACITY = 100;
 const IDLE_HIDDEN = 'ara-idle-hidden';
-const RESIZE_QUIET_MS = 250;   // #chat 높이가 바뀐 직후 브라우저가 쏘는 자동 scroll 무시 시간
-const SEND_HOLD_MS = 400;      // 내 메시지 전송 직후 자동 스크롤이 끝나기 전까지 버튼을 깨우지 않는 시간
-const WAKE_HOLD_MS = 500;      // 스크롤로 깨운 직후 update 가 같은 전환을 다시 숨기지 않게 하는 시간
 const NUM_LIMITS = {
     gap: [MIN_GAP, MAX_GAP],
     offsetX: [MIN_OFFSET, MAX_OFFSET],
@@ -71,14 +68,9 @@ let moSheld = null;
 let moForm = null;
 let autoHideTimer = 0;    // 자동 숨김 예약 타이머
 let hoverBtn = false;     // PC 마우스가 버튼 위에 머무는 동안 자동 숨김을 멈춘다
-let lastClientHeight = -1; // #chat 높이 (입력창·키보드로 바뀌었는지 비교)
-let lastScrollHeight = -1; // #chat 내용 높이 (새 메시지로 늘어났는지 비교)
-let lastScrollTop = -1;    // 사용자가 실제로 스크롤했는지 비교
-let lastResizeAt = 0;      // #chat 높이가 마지막으로 바뀐 시각
-let lastWakeAt = 0;        // 스크롤로 마지막에 깨운 시각
-let lastUserSendAt = 0;    // 내 메시지를 보낸 시각 (MESSAGE_SENT)
-let userSendTimer = 0;     // 내 메시지 전송 직후 다시 판정할 예약
-let initialShowPending = false; // 채팅을 처음 열었을 때는 한 번 보여 준다
+let intentUntil = 0;      // 사용자 입력·새 답변 뒤 깨움을 허용하는 시각
+let lastChatId = null;    // 채팅이 실제로 바뀌었는지 비교
+let initialShowPending = false; // 새 채팅을 열면 한 번 보여 준다
 const colorOpen = { iconColor: false, bgColor: false, borderColor: false };
 
 /* ---------------- 공통 ---------------- */
@@ -286,6 +278,14 @@ function setShown(btn, show) {
     btn.tabIndex = show ? 0 : -1;
 }
 
+// 투명해진 버튼은 키보드 포커스·스크린 리더에서도 뺀다
+function setIdle(btn, hidden) {
+    btn.classList.toggle(IDLE_HIDDEN, hidden);
+    const usable = !hidden && btn.classList.contains('is-show');
+    btn.setAttribute('aria-hidden', usable ? 'false' : 'true');
+    btn.tabIndex = usable ? 0 : -1;
+}
+
 function clearIdleTimer() {
     if (autoHideTimer) { clearTimeout(autoHideTimer); autoHideTimer = 0; }
 }
@@ -303,74 +303,40 @@ function startIdleTimer() {
         const b = document.getElementById('araero_btn');
         const cur = S();
         if (!b || cur.autoHide <= 0 || hoverBtn || !b.classList.contains('is-show')) return;
-        b.classList.add(IDLE_HIDDEN);
+        setIdle(b, true);
     }, s.autoHide * 1000);
 }
 
-// 깨우기: 활성 상태이고 스크롤 거리가 임계값 밖일 때만 숨김을 풀고 타이머를 새로 시작한다
-function wakeIdle() {
+const armed = () => performance.now() < intentUntil;
+function arm(ms = 300) { intentUntil = Math.max(intentUntil, performance.now() + ms); }
+
+// 깨우기: 실제 입력과 새 답변만 부른다. 표시 여부는 update 가 정한다
+function wake(ms) {
+    arm(ms);
     const btn = document.getElementById('araero_btn');
-    if (!btn) return;
-    const s = S();
-    const chat = getChat();
-    if (!s.enabled || !chat || s.autoHide <= 0) return;
-    const dist = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
-    if (dist < s.threshold) return;
-    lastWakeAt = Date.now();
-    btn.classList.remove(IDLE_HIDDEN);
-    startIdleTimer();
+    if (btn && btn.classList.contains('is-show')) {
+        setIdle(btn, false);
+        startIdleTimer();
+    }
+    scheduleUpdate();
 }
 
+// scroll 혼자서는 깨우지 못한다. 입력 직후 이어지는 스크롤(관성 등)만 인정한다
 function onChatScroll() {
-    const chat = getChat();
-    if (!chat) { scheduleUpdate(); return; }
-    const ch = chat.clientHeight, sh = chat.scrollHeight, st = chat.scrollTop;
-    if (ch !== lastClientHeight) {
-        // 입력창·키보드로 #chat 높이가 바뀐 직후 브라우저가 자동으로 쏘는 scroll: 깨우지 않는다
-        lastClientHeight = ch;
-        lastScrollHeight = sh;
-        lastScrollTop = st;
-        lastResizeAt = Date.now();
-        scheduleUpdate();
-        return;
-    }
-    if (Date.now() - lastResizeAt < RESIZE_QUIET_MS) {
-        // 크기 변화 직후 scrollTop 만 보정된 것: 깨우지 않는다
-        lastScrollTop = st;
-        scheduleUpdate();
-        return;
-    }
-    if (Math.abs(st - lastScrollTop) >= 1) {
-        lastScrollTop = st;
-        wakeIdle();
-    }
-    scheduleUpdate();
+    if (armed()) wake();
+    else scheduleUpdate();
 }
 
-// #chat 높이(입력창·키보드) 변화: 크기 변화 시각을 기록하고 바뀐 높이를 기준으로 삼는다 (깨우지 않음)
-function onChatResize() {
-    const chat = getChat();
-    if (chat) {
-        lastResizeAt = Date.now();
-        const ch = chat.clientHeight;
-        if (ch !== lastClientHeight) {
-            lastClientHeight = ch;
-            lastScrollHeight = chat.scrollHeight;
-            lastScrollTop = chat.scrollTop;
-        }
-    }
-    scheduleUpdate();
+function onChatInput(e) {
+    if (e.isTrusted) wake();
 }
 
-// 채팅창 탭/클릭: 손을 떼는 click 시점에만 깨운다
-// (pointerdown·touchstart 에서 먼저 깨우면 같은 탭의 click 이 깨어난 버튼에 닿아 바로 맨 아래로 이동해 버린다)
-function onChatClick() {
-    wakeIdle();
+function onChatPointerDown(e) {
+    if (e.pointerType === 'mouse') arm();   // 스크롤바 드래그: 숨김은 풀지 않는다
 }
 
 function onChatPointerMove(e) {
-    // PC 마우스 이동만 깨운다 (터치 이동은 무시)
-    if (e.pointerType === 'mouse') wakeIdle();
+    if (e.isTrusted && e.pointerType === 'mouse') wake();
 }
 
 // 설정에서 자동 숨김 값을 바꿨을 때 바로 반영한다
@@ -380,7 +346,7 @@ function onAutoHideSettingChanged() {
     if (!btn) return;
     if (s.autoHide <= 0) {
         clearIdleTimer();
-        btn.classList.remove(IDLE_HIDDEN);
+        setIdle(btn, false);
         return;
     }
     if (btn.classList.contains('is-show') && !btn.classList.contains(IDLE_HIDDEN) && !hoverBtn) startIdleTimer();
@@ -392,66 +358,25 @@ function update() {
     const s = S();
     const chat = getChat();
     const visible = !!(s.enabled && chat && chatVisible(chat));
-    let show = false;
-    let ch = 0, sh = 0;
-    if (chat) {
-        ch = chat.clientHeight;
-        sh = chat.scrollHeight;
-        if (visible) show = (sh - chat.scrollTop - ch) >= s.threshold;
-    }
+    const show = visible && chat.scrollHeight - chat.scrollTop - chat.clientHeight >= s.threshold;
     if (chat) positionButton(btn, chat);
     const wasShown = btn.classList.contains('is-show');
     setShown(btn, show);
     if (!show) {
-        // 임계값 안쪽·꺼짐·채팅 숨김: 자동 숨김을 기다리지 않고 바로 숨기고 예약도 지운다
         clearIdleTimer();
-        btn.classList.remove(IDLE_HIDDEN);
-        if (visible) initialShowPending = false;
-        if (chat) { lastClientHeight = ch; lastScrollHeight = sh; }
-        return;
-    }
-    const now = Date.now();
-    const sendHold = (now - lastUserSendAt) < SEND_HOLD_MS;
-    const rawGrew = lastScrollHeight < 0 || sh > lastScrollHeight;
-    // 내 메시지를 보낸 직후(자동 스크롤 전) 내용이 늘어도 깨우지 않는다 — AI 메시지(MESSAGE_RECEIVED)는 그대로 깨운다
-    const grew = rawGrew && !sendHold;
-    const justWoken = (now - lastWakeAt) < WAKE_HOLD_MS;
-    if (!wasShown) {
-        if (s.autoHide <= 0 || grew || initialShowPending || justWoken) {
-            // 숨겨져 있던 버튼이 새 메시지·실제 스크롤·첫 표시로 다시 필요해진 순간: 깨우고 타이머 시작
-            btn.classList.remove(IDLE_HIDDEN);
-            startIdleTimer();
-        } else {
-            // 입력창·키보드로 #chat 높이만 줄어 거리가 벌어진 경우: 새 메시지도 사용자 스크롤도 아니므로 깨우지 않는다
-            clearIdleTimer();
-            btn.classList.add(IDLE_HIDDEN);
-        }
+        setIdle(btn, false);
     } else if (s.autoHide <= 0) {
         clearIdleTimer();
-        btn.classList.remove(IDLE_HIDDEN);
-    } else if (grew) {
-        // 새 메시지·내용 증가: 숨겨져 있던 버튼도 깨우고 타이머를 새로 시작한다
-        btn.classList.remove(IDLE_HIDDEN);
-        startIdleTimer();
-    } else if (initialShowPending && btn.classList.contains(IDLE_HIDDEN)) {
-        btn.classList.remove(IDLE_HIDDEN);
-        startIdleTimer();
+        setIdle(btn, false);
+    } else if (!wasShown) {
+        // 레이아웃 변화만으로 임계값을 넘었다면 숨긴 채로 둔다
+        const wakeUp = armed() || initialShowPending;
+        setIdle(btn, !wakeUp);
+        if (wakeUp) startIdleTimer(); else clearIdleTimer();
     } else if (!autoHideTimer && !btn.classList.contains(IDLE_HIDDEN) && !hoverBtn) {
         startIdleTimer();
     }
-    initialShowPending = false;
-    lastWakeAt = 0;
-    if (chat) {
-        lastClientHeight = ch;
-        if (!(sendHold && rawGrew)) lastScrollHeight = sh;
-    }
-    if (sendHold && rawGrew && !userSendTimer) {
-        // 자동 스크롤이 끝난 뒤(또는 자동 스크롤이 꺼져 있으면 그대로일 때) 다시 판정한다
-        userSendTimer = setTimeout(() => {
-            userSendTimer = 0;
-            scheduleUpdate();
-        }, Math.max(0, SEND_HOLD_MS - (now - lastUserSendAt)) + 20);
-    }
+    if (visible) initialShowPending = false;
 }
 
 function onButtonClick() {
@@ -479,11 +404,13 @@ function ensureButton() {
     btn.innerHTML = '<span class="ara-icon"></span>';
     btn.addEventListener('click', onButtonClick);
     // PC: 버튼 위에 마우스를 올리고 있는 동안은 자동 숨김을 멈춘다
-    btn.addEventListener('mouseenter', () => {
+    btn.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
         hoverBtn = true;
         clearIdleTimer();
     });
-    btn.addEventListener('mouseleave', () => {
+    btn.addEventListener('pointerleave', (e) => {
+        if (e.pointerType !== 'mouse') return;
         hoverBtn = false;
         const b = document.getElementById('araero_btn');
         if (b && b.classList.contains('is-show') && !b.classList.contains(IDLE_HIDDEN)) startIdleTimer();
@@ -506,17 +433,16 @@ function bindObservers() {
     const chat = getChat();
     const form = getForm();
     const sheld = document.getElementById('sheld');
-    clearIdleTimer();
-    if (userSendTimer) { clearTimeout(userSendTimer); userSendTimer = 0; }
     hoverBtn = false;
-    lastUserSendAt = 0;
-    lastWakeAt = 0;
-    lastResizeAt = 0;
-    initialShowPending = true;
-    lastClientHeight = chat ? chat.clientHeight : -1;
-    lastScrollHeight = -1;
-    lastScrollTop = chat ? chat.scrollTop : -1;
-    document.getElementById('araero_btn')?.classList.remove(IDLE_HIDDEN);
+    const chatId = String(ctx().getCurrentChatId?.() ?? ctx().chatId ?? '');
+    if (chatId !== lastChatId) {   // 같은 채팅 리로드는 깨우지 않는다
+        lastChatId = chatId;
+        initialShowPending = true;
+        intentUntil = 0;
+        clearIdleTimer();
+        const b = document.getElementById('araero_btn');
+        if (b) setIdle(b, false);
+    }
     if (roChat) { roChat.disconnect(); roChat = null; }
     if (roForm) { roForm.disconnect(); roForm = null; }
     if (moChat) { moChat.disconnect(); moChat = null; }
@@ -524,7 +450,7 @@ function bindObservers() {
     if (moForm) { moForm.disconnect(); moForm = null; }
 
     if (typeof ResizeObserver === 'function') {
-        if (chat) { roChat = new ResizeObserver(onChatResize); roChat.observe(chat); }
+        if (chat) { roChat = new ResizeObserver(scheduleUpdate); roChat.observe(chat); }
         if (form) { roForm = new ResizeObserver(scheduleUpdate); roForm.observe(form); }
     }
     if (chat && typeof MutationObserver === 'function') {
@@ -548,17 +474,15 @@ function bindObservers() {
             moForm.observe(form, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
         }
     }
-    // 채팅 요소가 바뀌면 예전 요소에 붙였던 리스너를 모두 떼고 새 요소에 다시 붙인다
-    if (scrollBoundEl && scrollBoundEl !== chat) {
-        scrollBoundEl.removeEventListener('scroll', onChatScroll);
-        scrollBoundEl.removeEventListener('click', onChatClick);
-        scrollBoundEl.removeEventListener('pointermove', onChatPointerMove);
-        scrollBoundEl = null;
-    }
-    if (chat && chat !== scrollBoundEl) {
-        chat.addEventListener('scroll', onChatScroll, { passive: true });
-        chat.addEventListener('click', onChatClick, { passive: true });
-        chat.addEventListener('pointermove', onChatPointerMove, { passive: true });
+    const listeners = [
+        ['scroll', onChatScroll], ['touchmove', onChatInput], ['wheel', onChatInput], ['click', onChatInput],
+        ['pointerdown', onChatPointerDown], ['pointermove', onChatPointerMove],
+    ];
+    if (chat !== scrollBoundEl) {
+        for (const [type, fn] of listeners) {
+            scrollBoundEl?.removeEventListener(type, fn);
+            chat?.addEventListener(type, fn, { passive: true });
+        }
         scrollBoundEl = chat;
     }
 }
@@ -574,11 +498,10 @@ function bindEvents() {
             if (ev !== undefined && ev !== null) es.on(ev, fn);
         };
         add('CHAT_CHANGED', () => { bindObservers(); scheduleUpdate(); });
-        // 내 메시지 전송 직후: 자동 스크롤이 끝나기 전까지 scrollHeight 증가로 버튼이 깜빡이지 않게 기록만 남긴다
-        add('MESSAGE_SENT', () => { lastUserSendAt = Date.now(); scheduleUpdate(); });
+        add('CHARACTER_MESSAGE_RENDERED', () => wake(1000));
         for (const name of [
-            'MESSAGE_RECEIVED', 'MESSAGE_DELETED', 'MESSAGE_SWIPED', 'MESSAGE_UPDATED', 'MESSAGE_EDITED',
-            'CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'MORE_MESSAGES_LOADED',
+            'MESSAGE_RECEIVED', 'MESSAGE_SENT', 'MESSAGE_DELETED', 'MESSAGE_SWIPED', 'MESSAGE_UPDATED', 'MESSAGE_EDITED',
+            'USER_MESSAGE_RENDERED', 'MORE_MESSAGES_LOADED',
             'GENERATION_STARTED', 'GENERATION_ENDED', 'GENERATION_STOPPED', 'STREAM_TOKEN_RECEIVED',
         ]) add(name, scheduleUpdate);
     } catch { /* 무시 */ }
@@ -1123,6 +1046,16 @@ function init() {
     ensureDrawer();
     bindObservers();
     bindEvents();
+
+    // 채팅 밖을 누르면 남아 있던 깨움 허용을 취소한다
+    document.addEventListener('pointerdown', (e) => {
+        if (!e.target.closest?.('#chat')) intentUntil = 0;
+    }, true);
+    // 키보드 스크롤
+    document.addEventListener('keydown', (e) => {
+        if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+        if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) arm();
+    });
 
     window.addEventListener('resize', scheduleUpdate, { passive: true });
     if (window.visualViewport) {
