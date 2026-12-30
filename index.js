@@ -1,4 +1,4 @@
-// 아래로 (araero) v1.0.0 - 실리태번 맨 아래로 이동 버튼 확장
+// 아래로 (araero) v1.0.1 - 실리태번 맨 아래로 이동 버튼 확장
 
 const MODULE = 'araero';
 
@@ -7,6 +7,7 @@ const DEFAULTS = {
     place: 'right',       // left | center | right
     move: 'instant',      // instant | smooth
     gap: 12,              // 입력창 위 여백 (0~48px)
+    sideGap: 20,          // 좌우 여백 (0~48px)
     threshold: 120,       // 나타나는 거리 (40~400px)
     kind: 'default',      // default | emoji | image
     preset: 'chevron-down',
@@ -20,7 +21,7 @@ const DEFAULTS = {
     opacity: 90,          // 10~100%
 };
 
-const PRESETS = ['chevron-down', 'angle-down', 'angles-down', 'arrow-down', 'arrows-down-to-line'];
+const PRESETS = ['chevron-down', 'angles-down', 'arrow-down', 'arrows-down-to-line'];
 const PLACES = ['left', 'center', 'right'];
 const MOVES = ['instant', 'smooth'];
 const KINDS = ['default', 'emoji', 'image'];
@@ -34,6 +35,7 @@ const COLOR_VARS = {
 const EDGE = 8;
 const MIN_SIZE = 24, MAX_SIZE = 64, SIZE_STEP = 2;
 const MIN_GAP = 0, MAX_GAP = 48;
+const MIN_SIDEGAP = 0, MAX_SIDEGAP = 48;
 const MIN_THRESHOLD = 40, MAX_THRESHOLD = 400;
 const MIN_OPACITY = 10, MAX_OPACITY = 100;
 const UPLOAD_MAX_PX = 128;
@@ -101,8 +103,10 @@ function norm(s) {
     s.place = PLACES.includes(s.place) ? s.place : DEFAULTS.place;
     s.move = MOVES.includes(s.move) ? s.move : DEFAULTS.move;
     s.gap = clampInt(s.gap, MIN_GAP, MAX_GAP, DEFAULTS.gap);
+    s.sideGap = clampInt(s.sideGap, MIN_SIDEGAP, MAX_SIDEGAP, DEFAULTS.sideGap);
     s.threshold = clampInt(s.threshold, MIN_THRESHOLD, MAX_THRESHOLD, DEFAULTS.threshold);
     s.kind = KINDS.includes(s.kind) ? s.kind : DEFAULTS.kind;
+    if (s.preset === 'angle-down') s.preset = 'chevron-down';   // 옛 저장값은 기본 화살표로
     s.preset = PRESETS.includes(s.preset) ? s.preset : DEFAULTS.preset;
     s.emoji = capEmoji(s.emoji);
     s.img = typeof s.img === 'string' ? s.img : '';
@@ -226,10 +230,10 @@ function positionButton(btn, chat) {
     const viewH = vv ? vv.height : window.innerHeight;
 
     let left;
-    if (s.place === 'left') left = rect.left + EDGE;
+    if (s.place === 'left') left = rect.left + s.sideGap;
     else if (s.place === 'center') left = rect.left + (rect.width - size) / 2;
-    else left = rect.right - size - EDGE;
-    left = Math.max(viewLeft + EDGE, Math.min(left, viewLeft + viewW - size - EDGE));
+    else left = rect.right - size - s.sideGap;
+    left = Math.max(viewLeft, Math.min(left, viewLeft + viewW - size));
 
     // 입력창 위로 띄우되, 키보드가 올라와 보이는 영역이 줄어도 버튼은 화면 안에 남긴다
     let top = rect.top - s.gap - size;
@@ -375,7 +379,7 @@ function buildDrawer() {
           <label for="ara_enabled">버튼 활성화</label>
           <div class="ara-ctrl"><label class="ara-switch"><input id="ara_enabled" type="checkbox" data-ara="enabled"><span class="ara-switch-ui"></span></label></div>
         </div>
-        <div class="ara-row">
+        <div class="ara-row ara-row-stack">
           <label>위치</label>
           <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="위치">
             <button type="button" class="ara-seg-btn" data-ara="place" data-value="left">왼쪽</button>
@@ -383,7 +387,7 @@ function buildDrawer() {
             <button type="button" class="ara-seg-btn" data-ara="place" data-value="right">오른쪽</button>
           </div></div>
         </div>
-        <div class="ara-row">
+        <div class="ara-row ara-row-stack">
           <label>이동 방식</label>
           <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="이동 방식">
             <button type="button" class="ara-seg-btn" data-ara="move" data-value="instant">바로 이동</button>
@@ -398,6 +402,13 @@ function buildDrawer() {
           </div>
         </div>
         <div class="ara-row">
+          <label for="ara_side_gap">좌우 여백</label>
+          <div class="ara-ctrl ara-slider-ctrl">
+            <input id="ara_side_gap" type="range" class="ara-range" min="0" max="48" step="1" data-ara="sideGap">
+            <span class="ara-val" data-val="sideGap"></span>
+          </div>
+        </div>
+        <div class="ara-row">
           <label for="ara_threshold">나타나는 거리</label>
           <div class="ara-ctrl ara-slider-ctrl">
             <input id="ara_threshold" type="range" class="ara-range" min="40" max="400" step="1" data-ara="threshold">
@@ -409,7 +420,7 @@ function buildDrawer() {
           <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>아이콘 꾸미기</span></summary>
           <div class="ara-fold-body">
             <div class="ara-preview"><button type="button" class="araero-btn ara-preview-btn" tabindex="-1" aria-hidden="true"><span class="ara-icon"></span></button></div>
-            <div class="ara-row">
+            <div class="ara-row ara-row-stack">
               <label>종류</label>
               <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="종류">
                 <button type="button" class="ara-seg-btn" data-ara="kind" data-value="default">기본</button>
@@ -428,7 +439,7 @@ function buildDrawer() {
                 </div>
               </div>
             </div>
-            <div class="ara-row">
+            <div class="ara-row ara-row-stack">
               <label>테두리 모양</label>
               <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="테두리 모양">
                 <button type="button" class="ara-seg-btn" data-ara="shape" data-value="circle">원</button>
@@ -543,6 +554,7 @@ function syncUI() {
         if (el) el.value = String(v);
     };
     setRange('gap', s.gap);
+    setRange('sideGap', s.sideGap);
     setRange('threshold', s.threshold);
     setRange('opacity', s.opacity);
 
@@ -563,6 +575,7 @@ function updateBadges() {
         if (el) el.textContent = text;
     };
     put('gap', `${s.gap}px`);
+    put('sideGap', `${s.sideGap}px`);
     put('threshold', `${s.threshold}px`);
     put('opacity', `${s.opacity}%`);
     put('size', String(s.size));
@@ -630,6 +643,10 @@ function onDrawerInput(e) {
     switch (a) {
         case 'gap':
             s.gap = clampInt(t.value, MIN_GAP, MAX_GAP, DEFAULTS.gap);
+            save(); updateBadges(); scheduleUpdate();
+            break;
+        case 'sideGap':
+            s.sideGap = clampInt(t.value, MIN_SIDEGAP, MAX_SIDEGAP, DEFAULTS.sideGap);
             save(); updateBadges(); scheduleUpdate();
             break;
         case 'threshold':
