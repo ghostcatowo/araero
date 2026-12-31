@@ -93,9 +93,9 @@
 .araero-settings .ara-body {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 10px;
     margin: 4px 0 8px;
-    padding: 0 12px;
+    padding: 10px 12px 12px;
     box-sizing: border-box;
     border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
     border-radius: 12px;
@@ -104,20 +104,95 @@
     word-break: keep-all;
 }
 
-.araero-settings .ara-row {
-    display: flex;
+/* 사용 줄: 이름과 알약 스위치를 왼쪽에 나란히 */
+.araero-settings .ara-enable-row {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    min-height: 32px;
+    gap: 8px;
+    align-self: flex-start;
     margin: 0;
     padding: 0;
 }
 
-/* 활성화 줄: 글자·스위치를 줄 상자 정가운데에 둔다 (위/아래 같은 12px 여백) */
-.araero-settings .ara-body > .ara-row {
+.araero-settings .ara-enable-label {
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+/* 켜기/끄기 스위치 (38×22 알약 · 흰색 16px 손잡이) */
+.araero-settings .ara-switch {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.araero-settings .ara-switch input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.araero-settings .ara-switch-ui {
+    position: relative;
+    display: block;
     box-sizing: border-box;
-    min-height: 52px;
-    padding: 12px 0;
+    width: 38px;
+    height: 22px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.22);
+    transition: background 150ms ease, border-color 150ms ease;
+}
+
+.araero-settings .ara-switch-ui::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 150ms ease;
+}
+
+.araero-settings .ara-switch input:checked + .ara-switch-ui {
+    border-color: var(--SmartThemeQuoteColor, #8ea2ff);
+    background: var(--SmartThemeQuoteColor, #8ea2ff);
+}
+
+.araero-settings .ara-switch input:checked + .ara-switch-ui::after {
+    transform: translateX(16px);
+}
+
+.araero-settings .ara-switch input:focus-visible + .ara-switch-ui {
+    outline: 2px solid var(--SmartThemeQuoteColor, #8ea2ff);
+    outline-offset: 2px;
+}
+
+/* 줄 공통 */
+.araero-settings .ara-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
 }
 
 .araero-settings .ara-row > label {
@@ -148,6 +223,9 @@
 .araero-settings .ara-row-stack > label {
     flex: 0 0 auto;
     width: 100%;
+    font-size: 13px;
+    line-height: 1.2;
+    opacity: 0.8;
 }
 
 .araero-settings .ara-row-stack > .ara-ctrl {
@@ -156,34 +234,40 @@
     justify-content: flex-start;
 }
 
-/* 선택 버튼 줄 */
+/* 선택 버튼: 이어 붙인 막대 대신 하나씩 떨어진 둥근 알약 버튼 */
 .araero-settings .ara-seg {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: 8px;
     width: 100%;
-    padding: 4px;
-    border: 1px solid rgba(128, 128, 128, 0.28);
-    border-radius: 999px;
-    background: rgba(128, 128, 128, 0.06);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     box-sizing: border-box;
 }
 
 .araero-settings .ara-seg-btn {
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: 0;
-    min-height: 32px;
-    padding: 0 4px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: transparent;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border-radius: 999px !important;
+    background: rgba(128, 128, 128, 0.08);
     color: inherit;
     font: inherit;
-    font-size: 0.88em;
-    line-height: 1.2;
+    font-size: 0.95em;
+    line-height: 1;
     text-align: center;
     white-space: nowrap;
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
@@ -191,67 +275,6 @@
 .araero-settings .ara-seg-btn.is-on {
     opacity: 1;
     border-color: var(--SmartThemeQuoteColor, #8ea2ff);
-    background: rgba(128, 128, 128, 0.14);
-}
-
-/* 켜기/끄기 스위치 */
-.araero-settings .ara-switch {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.araero-settings .ara-switch input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-}
-
-.araero-settings .ara-switch-ui {
-    position: relative;
-    display: block;
-    box-sizing: border-box;
-    width: 48px;
-    height: 28px;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
-    border-radius: 999px;
-    background: rgba(128, 128, 128, 0.18);
-    transition: background 150ms ease, border-color 150ms ease;
-}
-
-.araero-settings .ara-switch-ui::after {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--SmartThemeBodyColor, #e6e8ee);
-    opacity: 0.85;
-    transition: transform 150ms ease, background 150ms ease;
-}
-
-.araero-settings .ara-switch input:checked + .ara-switch-ui {
-    border-color: var(--SmartThemeQuoteColor, #8ea2ff);
-    background: var(--SmartThemeQuoteColor, #8ea2ff);
-}
-
-.araero-settings .ara-switch input:checked + .ara-switch-ui::after {
-    transform: translateX(20px);
-    background: #fff;
-    opacity: 1;
-}
-
-.araero-settings .ara-switch input:focus-visible + .ara-switch-ui {
-    outline: 2px solid var(--SmartThemeQuoteColor, #8ea2ff);
-    outline-offset: 2px;
 }
 
 /* 슬라이더 */
@@ -313,30 +336,39 @@
     white-space: nowrap;
 }
 
-/* 설정·아이콘 꾸미기 접이식 칸 (위 구분선만 옅게) */
+/* 상세 설정·아이콘 꾸미기 접이식 칸: 둥근 카드 테두리 (가로 구분선 없음) */
 .araero-settings .ara-fold {
-    border: 0;
-    border-top: 1px solid rgba(128, 128, 128, 0.28);
-    border-radius: 0;
-    background: transparent;
     box-sizing: border-box;
+    min-height: 40px;
     margin: 0;
-    padding-top: 0;
+    padding: 0 12px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border-radius: 20px;
+    background: transparent;
+}
+
+.araero-settings .ara-fold[open] {
+    padding-bottom: 10px;
 }
 
 .araero-settings .ara-fold > summary {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     box-sizing: border-box;
-    min-height: 42px;
+    min-height: 38px;
     margin: 0;
-    padding: 12px 2px;
+    padding: 0;
     list-style: none;
     cursor: pointer;
     font-size: 0.95em;
     line-height: 1.2;
     -webkit-tap-highlight-color: transparent;
+}
+
+.araero-settings .ara-fold[open] > summary {
+    margin-bottom: 8px;
 }
 
 .araero-settings .ara-fold > summary > span {
@@ -362,7 +394,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 0 2px 12px;
+    padding: 0;
 }
 
 /* 미리보기 */
@@ -403,8 +435,10 @@
     border-radius: 999px;
 }
 
-/* 버튼 공통 */
+/* 버튼 공통 (픽셀·레트로 테마의 .menu_button 둥근 모서리 덮어쓰기 방지) */
 .araero-settings .ara-btn {
+    -webkit-appearance: none;
+    appearance: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -414,7 +448,7 @@
     padding: 0 12px;
     margin: 0;
     border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
-    border-radius: 999px;
+    border-radius: 999px !important;
     background: var(--SmartThemeBlurTintColor, rgba(255, 255, 255, 0.04));
     color: var(--SmartThemeBodyColor, #e6e8ee);
     font: inherit;
@@ -455,32 +489,40 @@
     height: 26px;
     min-height: 26px;
     padding: 0;
-    border-radius: 999px;
+    border-radius: 999px !important;
     touch-action: manipulation;
 }
 
 .araero-settings .ara-step-btn i { font-size: 0.72em; }
 
-/* 색 접이식 줄 */
+/* 색 접이식 줄: 둥근 칸 (가로 구분선 없음) */
 .araero-settings .ara-colors {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 8px;
 }
 
 .araero-settings .ara-colorfold {
-    border: 0;
-    border-top: 1px solid rgba(128, 128, 128, 0.18);
-    border-radius: 0;
     box-sizing: border-box;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border-radius: 16px;
+    background: transparent;
+}
+
+.araero-settings .ara-colorfold[open] {
+    padding-bottom: 10px;
 }
 
 .araero-settings .ara-colorfold > summary {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 36px;
-    padding: 0 2px;
+    min-height: 38px;
+    margin: 0;
+    padding: 0;
     list-style: none;
     cursor: pointer;
     font-size: 0.9em;
@@ -489,7 +531,7 @@
 }
 
 .araero-settings .ara-colorfold > summary::-webkit-details-marker { display: none; }
-.araero-settings .ara-colorfold[open] > summary { padding-bottom: 8px; }
+.araero-settings .ara-colorfold[open] > summary { margin-bottom: 8px; }
 
 .araero-settings .ara-swatch {
     flex: 0 0 auto;
@@ -511,7 +553,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 0 2px 10px;
+    padding: 0;
 }
 
 .araero-settings .ara-chrow {

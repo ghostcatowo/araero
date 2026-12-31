@@ -4,7 +4,7 @@ const MODULE = 'araero';
 
 const DEFAULTS = {
     enabled: true,
-    foldSettings: false,  // 설정 접이식 칸 열림 여부
+    foldSettings: false,  // 상세 설정 접이식 칸 열림 여부
     foldIcon: false,      // 아이콘 꾸미기 접이식 칸 열림 여부
     place: 'right',       // left | center | right
     move: 'smooth',       // smooth | instant
@@ -520,29 +520,30 @@ function buildDrawer() {
     wrap.innerHTML = `<div class="inline-drawer">
       <div class="inline-drawer-toggle inline-drawer-header"><b><i class="fa-solid fa-angles-down"></i> 아래로</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
       <div class="inline-drawer-content"><div class="ara-body">
-        <div class="ara-row">
-          <label for="ara_enabled">활성화</label>
-          <div class="ara-ctrl"><label class="ara-switch"><input id="ara_enabled" type="checkbox" data-ara="enabled"><span class="ara-switch-ui"></span></label></div>
+        <div class="ara-enable-row">
+          <label class="ara-enable-label" for="ara_enabled">사용</label>
+          <label class="ara-switch"><input id="ara_enabled" type="checkbox" data-ara="enabled"><span class="ara-switch-ui"></span></label>
+        </div>
+
+        <div class="ara-row ara-row-stack">
+          <label>위치</label>
+          <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="위치">
+            <button type="button" class="ara-seg-btn" data-ara="place" data-value="left">왼쪽</button>
+            <button type="button" class="ara-seg-btn" data-ara="place" data-value="center">가운데</button>
+            <button type="button" class="ara-seg-btn" data-ara="place" data-value="right">오른쪽</button>
+          </div></div>
+        </div>
+        <div class="ara-row ara-row-stack">
+          <label>이동 방식</label>
+          <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="이동 방식">
+            <button type="button" class="ara-seg-btn" data-ara="move" data-value="smooth">부드럽게</button>
+            <button type="button" class="ara-seg-btn" data-ara="move" data-value="instant">빠르게</button>
+          </div></div>
         </div>
 
         <details class="ara-fold" data-fold="settings"${s.foldSettings ? ' open' : ''}>
-          <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>설정</span></summary>
+          <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>상세 설정</span></summary>
           <div class="ara-fold-body">
-            <div class="ara-row ara-row-stack">
-              <label>위치</label>
-              <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="위치">
-                <button type="button" class="ara-seg-btn" data-ara="place" data-value="left">왼쪽</button>
-                <button type="button" class="ara-seg-btn" data-ara="place" data-value="center">가운데</button>
-                <button type="button" class="ara-seg-btn" data-ara="place" data-value="right">오른쪽</button>
-              </div></div>
-            </div>
-            <div class="ara-row ara-row-stack">
-              <label>이동 방식</label>
-              <div class="ara-ctrl"><div class="ara-seg" role="group" aria-label="이동 방식">
-                <button type="button" class="ara-seg-btn" data-ara="move" data-value="smooth">부드럽게</button>
-                <button type="button" class="ara-seg-btn" data-ara="move" data-value="instant">빠르게</button>
-              </div></div>
-            </div>
             <div class="ara-row ara-numrow">
               <div class="ara-numhead">
                 <label for="ara_gap">위아래 여백</label>
@@ -654,7 +655,7 @@ function buildDrawer() {
         const d = e.target;
         if (!d || d.tagName !== 'DETAILS') return;
         if (d.dataset.color) { colorOpen[d.dataset.color] = d.open; return; }
-        // 설정·아이콘 꾸미기 접이식은 열림/닫힘을 저장해 다시 열어도 그대로 둔다
+        // 상세 설정·아이콘 꾸미기 접이식은 열림/닫힘을 저장해 다시 열어도 그대로 둔다
         const key = d.dataset.fold === 'settings' ? 'foldSettings' : d.dataset.fold === 'icon' ? 'foldIcon' : '';
         if (!key) return;
         const s = S();
@@ -955,7 +956,7 @@ function onDrawerClick(e) {
     }
 }
 
-// 기본값 복원은 각 접이식 칸 안의 항목만 되돌린다 (활성화 스위치와 다른 칸은 그대로)
+// 기본값 복원은 각 접이식 칸 안의 항목만 되돌린다 (사용 스위치와 다른 칸은 그대로)
 function restoreSettingsDefaults() {
     const s = S();
     for (const key of SETTINGS_KEYS) s[key] = DEFAULTS[key];
