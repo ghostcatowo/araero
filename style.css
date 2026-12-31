@@ -97,10 +97,10 @@
     margin: 4px 0 8px;
     padding: 10px 12px 12px;
     box-sizing: border-box;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 12px;
     text-align: left;
-    color: var(--SmartThemeBodyColor, #e6e8ee);
+    color: var(--SmartThemeBodyColor);
     word-break: keep-all;
 }
 
@@ -108,7 +108,8 @@
 .araero-settings .ara-enable-row {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    min-height: 34px;
     align-self: flex-start;
     margin: 0;
     padding: 0;
@@ -117,13 +118,13 @@
 .araero-settings .ara-enable-label {
     margin: 0;
     padding: 0;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 1em;
+    font-weight: normal;
     line-height: 1.2;
     cursor: pointer;
 }
 
-/* 켜기/끄기 스위치 (38×22 알약 · 흰색 16px 손잡이) */
+/* 켜기/끄기 스위치 (40×22 알약 · 16px 손잡이 · 테마 변수만 사용) */
 .araero-settings .ara-switch {
     position: relative;
     flex: 0 0 auto;
@@ -152,11 +153,11 @@
     position: relative;
     display: block;
     box-sizing: border-box;
-    width: 38px;
+    width: 40px;
     height: 22px;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 999px;
-    background: rgba(128, 128, 128, 0.22);
+    background: var(--SmartThemeBlurTintColor);
     transition: background 150ms ease, border-color 150ms ease;
 }
 
@@ -168,21 +169,24 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--SmartThemeBodyColor);
+    box-shadow: 0 0 0 1px var(--SmartThemeBorderColor);
     transition: transform 150ms ease;
 }
 
 .araero-settings .ara-switch input:checked + .ara-switch-ui {
-    border-color: var(--SmartThemeQuoteColor, #8ea2ff);
-    background: var(--SmartThemeQuoteColor, #8ea2ff);
+    border-color: var(--SmartThemeQuoteColor);
+    background: var(--SmartThemeQuoteColor);
 }
 
 .araero-settings .ara-switch input:checked + .ara-switch-ui::after {
-    transform: translateX(16px);
+    transform: translateX(18px);
+    background: #fff;
+    box-shadow: none;
 }
 
 .araero-settings .ara-switch input:focus-visible + .ara-switch-ui {
-    outline: 2px solid var(--SmartThemeQuoteColor, #8ea2ff);
+    outline: 2px solid var(--SmartThemeQuoteColor);
     outline-offset: 2px;
 }
 
@@ -220,12 +224,17 @@
     gap: 6px;
 }
 
+/* 소제목(위치·이동 방식·추가 설정): 1em · 600 · 선명하게 */
+.araero-settings .ara-section-title,
 .araero-settings .ara-row-stack > label {
     flex: 0 0 auto;
     width: 100%;
-    font-size: 13px;
+    margin: 0;
+    padding: 0;
+    font-size: 1em;
+    font-weight: 600;
     line-height: 1.2;
-    opacity: 0.8;
+    opacity: 1;
 }
 
 .araero-settings .ara-row-stack > .ara-ctrl {
@@ -258,9 +267,9 @@
     min-height: 40px;
     margin: 0;
     padding: 0 8px;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 999px !important;
-    background: rgba(128, 128, 128, 0.08);
+    background: transparent;
     color: inherit;
     font: inherit;
     font-size: 0.95em;
@@ -274,7 +283,7 @@
 
 .araero-settings .ara-seg-btn.is-on {
     opacity: 1;
-    border-color: var(--SmartThemeQuoteColor, #8ea2ff);
+    border-color: var(--SmartThemeQuoteColor);
 }
 
 /* 슬라이더 */
@@ -283,7 +292,7 @@
     min-width: 0;
     width: 100%;
     margin: 0;
-    accent-color: var(--SmartThemeQuoteColor, #8ea2ff);
+    accent-color: var(--SmartThemeQuoteColor);
     background: transparent;
     cursor: pointer;
 }
@@ -336,13 +345,13 @@
     white-space: nowrap;
 }
 
-/* 상세 설정·아이콘 꾸미기 접이식 칸: 둥근 카드 테두리 (가로 구분선 없음) */
+/* 추가 설정 접이식 칸(위치 · 숨김·아이콘 꾸미기): 둥근 카드 테두리 (가로 구분선 없음) */
 .araero-settings .ara-fold {
     box-sizing: border-box;
     min-height: 40px;
     margin: 0;
     padding: 0 12px;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 20px;
     background: transparent;
 }
@@ -436,12 +445,12 @@
     min-height: 36px;
     padding: 0 12px;
     margin: 0;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 999px !important;
-    background: var(--SmartThemeBlurTintColor, rgba(255, 255, 255, 0.04));
-    color: var(--SmartThemeBodyColor, #e6e8ee);
+    background: var(--SmartThemeBlurTintColor);
+    color: var(--SmartThemeBodyColor);
     font: inherit;
-    font-size: 0.9em;
+    font-size: 0.95em;
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
@@ -449,7 +458,7 @@
 }
 
 .araero-settings .ara-btn i { margin: 0; line-height: 1; }
-.araero-settings .ara-btn:hover { border-color: var(--SmartThemeQuoteColor, #8ea2ff); }
+.araero-settings .ara-btn:hover { border-color: var(--SmartThemeQuoteColor); }
 
 .araero-settings .ara-wide { width: 100%; }
 .araero-settings .ara-upload { width: 100%; }
@@ -468,13 +477,13 @@
     min-width: 0;
     min-height: 40px;
     padding: 0;
-    opacity: 0.65;
+    background: transparent;
+    opacity: 0.55;
 }
 
 .araero-settings .ara-preset.is-on {
     opacity: 1;
-    border-color: var(--SmartThemeQuoteColor, #8ea2ff);
-    background: rgba(128, 128, 128, 0.14);
+    border-color: var(--SmartThemeQuoteColor);
 }
 
 /* 스텝퍼 -/+ 버튼 (모든 숫자 조절 줄 공통) */
@@ -502,7 +511,7 @@
     min-height: 40px;
     margin: 0;
     padding: 0 12px;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 16px;
     background: transparent;
 }
@@ -533,7 +542,7 @@
     box-sizing: border-box;
     width: 16px;
     height: 16px;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 8px;
 }
 
@@ -569,7 +578,7 @@
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
-    accent-color: var(--SmartThemeQuoteColor, #8ea2ff);
+    accent-color: var(--SmartThemeQuoteColor);
 }
 
 .araero-settings .ara-rgb {

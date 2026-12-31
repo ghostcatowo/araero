@@ -4,7 +4,7 @@ const MODULE = 'araero';
 
 const DEFAULTS = {
     enabled: true,
-    foldSettings: false,  // 상세 설정 접이식 칸 열림 여부
+    foldSettings: false,  // 위치 · 숨김 접이식 칸 열림 여부
     foldIcon: false,      // 아이콘 꾸미기 접이식 칸 열림 여부
     place: 'right',       // left | center | right
     move: 'smooth',       // smooth | instant
@@ -541,8 +541,10 @@ function buildDrawer() {
           </div></div>
         </div>
 
+        <div class="ara-section-title">추가 설정</div>
+
         <details class="ara-fold" data-fold="settings"${s.foldSettings ? ' open' : ''}>
-          <summary><span>상세 설정</span></summary>
+          <summary><span>위치 · 숨김</span></summary>
           <div class="ara-fold-body">
             <div class="ara-row ara-numrow">
               <div class="ara-numhead">
@@ -655,7 +657,7 @@ function buildDrawer() {
         const d = e.target;
         if (!d || d.tagName !== 'DETAILS') return;
         if (d.dataset.color) { colorOpen[d.dataset.color] = d.open; return; }
-        // 상세 설정·아이콘 꾸미기 접이식은 열림/닫힘을 저장해 다시 열어도 그대로 둔다
+        // 위치 · 숨김·아이콘 꾸미기 접이식은 열림/닫힘을 저장해 다시 열어도 그대로 둔다
         const key = d.dataset.fold === 'settings' ? 'foldSettings' : d.dataset.fold === 'icon' ? 'foldIcon' : '';
         if (!key) return;
         const s = S();
