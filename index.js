@@ -542,7 +542,7 @@ function buildDrawer() {
         </div>
 
         <details class="ara-fold" data-fold="settings"${s.foldSettings ? ' open' : ''}>
-          <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>상세 설정</span></summary>
+          <summary><span>상세 설정</span></summary>
           <div class="ara-fold-body">
             <div class="ara-row ara-numrow">
               <div class="ara-numhead">
@@ -588,12 +588,12 @@ function buildDrawer() {
                 <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="autoHide" aria-label="자동 숨김 증가"><i class="fa-solid fa-plus"></i></button>
               </div>
             </div>
-            <button type="button" class="ara-btn ara-wide ara-reset-settings" data-ara="reset-settings">기본값 복원</button>
+            <button type="button" class="ara-btn ara-wide ara-reset-settings" data-ara="reset-settings"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>기본값</span></button>
           </div>
         </details>
 
         <details class="ara-fold" data-fold="icon"${s.foldIcon ? ' open' : ''}>
-          <summary><i class="fa-solid fa-chevron-right ara-fold-arrow"></i><span>아이콘 꾸미기</span></summary>
+          <summary><span>아이콘 꾸미기</span></summary>
           <div class="ara-fold-body">
             <div class="ara-preview"><button type="button" class="araero-btn ara-preview-btn" tabindex="-1" aria-hidden="true"><span class="ara-icon"></span></button></div>
             <div class="ara-row ara-row-stack">
@@ -636,7 +636,7 @@ function buildDrawer() {
                 <button type="button" class="ara-btn ara-step-btn" data-ara="num-inc" data-num="opacity" aria-label="불투명도 늘리기"><i class="fa-solid fa-plus"></i></button>
               </div>
             </div>
-            <button type="button" class="ara-btn ara-wide ara-reset-icon" data-ara="reset-icon">기본값 복원</button>
+            <button type="button" class="ara-btn ara-wide ara-reset-icon" data-ara="reset-icon"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>기본값</span></button>
           </div>
         </details>
       </div></div>

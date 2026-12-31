@@ -355,7 +355,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
     box-sizing: border-box;
     min-height: 38px;
     margin: 0;
@@ -379,16 +378,6 @@
 }
 
 .araero-settings .ara-fold > summary::-webkit-details-marker { display: none; }
-
-.araero-settings .ara-fold-arrow {
-    margin: 0;
-    font-size: 0.8em;
-    line-height: 1;
-    opacity: 0.7;
-    transition: transform 150ms ease;
-}
-
-.araero-settings .ara-fold[open] > summary .ara-fold-arrow { transform: rotate(90deg); }
 
 .araero-settings .ara-fold-body {
     display: flex;
@@ -465,7 +454,13 @@
 .araero-settings .ara-wide { width: 100%; }
 .araero-settings .ara-upload { width: 100%; }
 .araero-settings .ara-reset-settings,
-.araero-settings .ara-reset-icon { min-height: 40px; }
+.araero-settings .ara-reset-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+}
 
 /* 기본 아이콘 5종 (좁은 화면에서도 한 줄에 고르게) */
 .araero-settings .ara-preset {
